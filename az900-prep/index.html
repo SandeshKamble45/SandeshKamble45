@@ -1,0 +1,2879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07111f" />
+  <title>Azure Command Center | AZ-900 24-Hour Sprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: rgba(15, 28, 47, .88);
+      --panel-2: #101f34;
+      --line: rgba(148, 163, 184, .16);
+      --muted: #91a4bd;
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #e5edf8;
+      background:
+        radial-gradient(circle at 78% 0%, rgba(14, 116, 144, .16), transparent 28rem),
+        radial-gradient(circle at 10% 35%, rgba(37, 99, 235, .10), transparent 30rem),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .glass { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+    .sidebar-link { transition: .18s ease; border: 1px solid transparent; }
+    .sidebar-link:hover { background: rgba(56, 189, 248, .08); border-color: rgba(56, 189, 248, .18); }
+    .sidebar-link.active { color: #e0f2fe; background: rgba(14, 165, 233, .13); border-color: rgba(56, 189, 248, .35); }
+    .topic-card { background: linear-gradient(145deg, rgba(18, 35, 57, .96), rgba(11, 24, 42, .96)); border: 1px solid var(--line); }
+    .eyebrow { color: #7dd3fc; letter-spacing: .14em; text-transform: uppercase; font-size: .68rem; font-weight: 800; }
+    .muted { color: var(--muted); }
+    .fact { border-left: 2px solid rgba(56, 189, 248, .7); padding-left: .85rem; }
+    .answer-btn { border: 1px solid rgba(148, 163, 184, .22); background: rgba(15, 23, 42, .72); transition: .16s ease; }
+    .answer-btn:hover:not(:disabled) { border-color: rgba(56, 189, 248, .65); background: rgba(14, 165, 233, .12); transform: translateY(-1px); }
+    .answer-btn:disabled { cursor: default; opacity: .8; }
+    .correct { border-color: rgba(52, 211, 153, .75) !important; background: rgba(16, 185, 129, .12) !important; }
+    .incorrect { border-color: rgba(251, 113, 133, .75) !important; background: rgba(244, 63, 94, .10) !important; }
+    .progress-track { height: 7px; background: rgba(148, 163, 184, .14); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #34d399); border-radius: inherit; transition: width .3s ease; }
+    .pill { border: 1px solid rgba(148, 163, 184, .2); background: rgba(15, 23, 42, .55); }
+    .focus-ring:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
+    @media (max-width: 900px) { #layout { display: block; } #sidebar { position: static; width: 100%; } #main { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-30 border-b border-slate-700/50 bg-[#07111f]/90 backdrop-blur-xl">
+    <div class="mx-auto max-w-[1600px] px-4 py-3 md:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/30">
+            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 17.5 9.5 6l3 6 2-3.5L20 17.5H4Z"/><path d="M8 17.5h8"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-black tracking-[.16em] text-slate-100">AZURE COMMAND CENTER</div>
+            <div class="text-xs text-slate-400">AZ-900 • 24-hour learning sprint</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="pill rounded-xl px-3 py-2"><span class="text-slate-400">XP</span> <strong id="xpValue" class="ml-1 text-sky-300">0</strong></div>
+          <div class="pill rounded-xl px-3 py-2"><span class="text-slate-400">EXAM READINESS</span> <strong id="readinessValue" class="ml-1 text-emerald-300">0%</strong></div>
+          <div class="pill rounded-xl px-3 py-2"><span class="text-slate-400">STREAK</span> <strong id="streakValue" class="ml-1 text-amber-300">0</strong> <span class="text-slate-400">checks</span></div>
+        </div>
+      </div>
+      <div class="mt-3 flex items-center gap-3">
+        <div class="progress-track flex-1"><div id="topProgress" class="progress-fill"></div></div>
+        <span id="progressLabel" class="w-12 text-right text-[11px] text-slate-400">0 / 100</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="layout" class="mx-auto grid max-w-[1600px] grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)]">
+    <aside id="sidebar" class="sticky top-[89px] h-[calc(100vh-89px)] border-r border-slate-800/70 p-4 lg:block">
+      <div class="mb-5 rounded-2xl border border-sky-400/15 bg-sky-400/[.05] p-4">
+        <div class="eyebrow">Mission briefing</div>
+        <p class="mt-2 text-sm font-semibold text-slate-100">Build the mental models. Learn the exam vocabulary. Explain the architecture.</p>
+        <p class="mt-2 text-xs leading-5 text-slate-400">Complete a concept check to earn XP. Revisit missed questions before attempting the simulator.</p>
+      </div>
+      <div class="mb-2 px-2 text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Learning modules</div>
+      <nav class="space-y-2" aria-label="Course navigation">
+        <button class="sidebar-link active focus-ring flex w-full items-start gap-3 rounded-xl p-3 text-left" data-tab="cloud">
+          <span class="mt-0.5 text-lg">☁</span><span><span class="block text-sm font-bold">1. Cloud Concepts</span><span class="mt-1 block text-xs text-slate-400">25–30% • Core foundations</span></span>
+        </button>
+        <!-- TAB 2 REPLACEMENT BLOCK: replace the existing PASTE_TAB_2_HERE comment with this entire block. -->
+<script>
+(() => {
+  const architectureTopics = [
+  {
+    "id": "regions",
+    "title": "Azure Regions",
+    "analogy": "A region is the city where a cloud campus is built.",
+    "facts": "A region is a geographic area containing one or more datacenters. Choose based on latency, data residency, compliance, service/SKU availability, and cost. A geography typically contains multiple regions.",
+    "interview": "An Azure region is a geographic deployment area hosting Azure services. Region selection considers user latency, data residency, compliance, service availability, and recovery design.",
+    "question": "What should drive region selection when data residency is mandatory?",
+    "options": [
+      "Choose the largest region",
+      "Choose a region meeting residency rules and supporting required services",
+      "All regions are identical",
+      "Choose only by name"
+    ],
+    "correct": 1,
+    "explanation": "Correct: residency and compliance requirements must be met, and the required services must be available."
+  },
+  {
+    "id": "availability-zones",
+    "title": "Availability Zones",
+    "analogy": "Separate buildings on one campus have independent power and cooling.",
+    "facts": "Physically separate datacenter groupings within a region; independent power, cooling, and networking; zonal vs zone-redundant deployment; not every region/service supports zones.",
+    "interview": "Availability Zones provide fault isolation within a region through physically separate datacenter groups. I deploy zone-redundant resources or design explicit cross-zone failover where the service requires it.",
+    "question": "What is an Availability Zone?",
+    "options": [
+      "A subscription",
+      "A separate datacenter grouping within a region",
+      "A region pair",
+      "A subnet"
+    ],
+    "correct": 1,
+    "explanation": "Correct: zones are separate datacenter groupings within a region."
+  },
+  {
+    "id": "region-pairs",
+    "title": "Region Pairs",
+    "analogy": "A primary warehouse has a geographically separate recovery partner.",
+    "facts": "Some regions are paired, usually within a geography. Some services use pairs for geo-replication, update sequencing, and recovery prioritization. Many regions are unpaired; a pair does not automatically fail over your application.",
+    "interview": "Region pairs are an Azure platform relationship used by some services for geo-replication and recovery prioritization. A pair alone does not provide application DR; I still design replication, secondary deployment, and tested failover.",
+    "question": "Does a region pair automatically provide application disaster recovery?",
+    "options": [
+      "Yes, all resources fail over",
+      "Only for VMs",
+      "No, application and data recovery must be designed",
+      "Pairs are billing boundaries"
+    ],
+    "correct": 2,
+    "explanation": "Correct: the workload owner must implement and test application-level disaster recovery."
+  },
+  {
+    "id": "subscriptions",
+    "title": "Azure Subscriptions",
+    "analogy": "A subscription is a billing and administration account for cloud projects.",
+    "facts": "Logical container for Azure resources; billing boundary; access-control and quota/service-limit boundary; can be organized under management groups.",
+    "interview": "An Azure subscription is a management and billing boundary containing resource groups and resources. Multiple subscriptions help separate environments, workloads, billing ownership, and governance boundaries.",
+    "question": "What is the primary billing boundary for Azure resources?",
+    "options": [
+      "Resource group",
+      "Availability Zone",
+      "Subscription",
+      "VNet"
+    ],
+    "correct": 2,
+    "explanation": "Correct: subscriptions are associated with billing and provide management boundaries."
+  },
+  {
+    "id": "resource-groups",
+    "title": "Resource Groups",
+    "analogy": "A project folder groups resources with a shared lifecycle.",
+    "facts": "Logical container for resources; every resource belongs to one resource group at a time; resources can be in different regions; deleting a group deletes its resources.",
+    "interview": "I use resource groups to organize resources by application, environment, or lifecycle and apply access and operational controls consistently. They are logical containers, so deleting one can delete its contained resources.",
+    "question": "Can resources in one resource group be deployed in different regions?",
+    "options": [
+      "No",
+      "Yes",
+      "Only storage accounts",
+      "Only paired regions"
+    ],
+    "correct": 1,
+    "explanation": "Correct: resources can be in different regions; the resource group's location stores metadata."
+  },
+  {
+    "id": "management-groups",
+    "title": "Management Groups & Hierarchy",
+    "analogy": "An organization chart: divisions contain accounts, which contain project folders.",
+    "facts": "Hierarchy: management groups → subscriptions → resource groups → resources. Management groups organize subscriptions and allow inherited policy and access governance.",
+    "interview": "Management groups provide governance above subscriptions, enabling policy and access controls at scale. I structure them around organizational or regulatory boundaries and inherit controls into subscriptions.",
+    "question": "Which hierarchy is correct?",
+    "options": [
+      "Resource → group → subscription → management group",
+      "Management group → subscription → resource group → resource",
+      "Subscription → management group → resource",
+      "Management group → resource → subscription"
+    ],
+    "correct": 1,
+    "explanation": "Correct: management groups are the highest scope in this hierarchy."
+  },
+  {
+    "id": "vms",
+    "title": "Azure Virtual Machines",
+    "analogy": "Rent a configurable computer and manage its operating system.",
+    "facts": "IaaS compute; choose VM size, image, disks, NIC/networking; customer manages guest OS, patches, and software; use for OS-level control and legacy workloads.",
+    "interview": "Azure VMs provide IaaS compute with guest OS control. I select size, image, disks, and networking for the workload, then manage patching, identity, monitoring, backup, and availability.",
+    "question": "Who patches the guest OS in a typical Azure IaaS VM?",
+    "options": [
+      "Microsoft",
+      "Customer",
+      "ISP",
+      "Hardware vendor"
+    ],
+    "correct": 1,
+    "explanation": "Correct: the customer manages the guest OS; Microsoft manages physical infrastructure and host fabric."
+  },
+  {
+    "id": "vm-scale-sets",
+    "title": "Virtual Machine Scale Sets",
+    "analogy": "A fleet of identical taxis that can grow or shrink.",
+    "facts": "Manage a group of load-balanced VMs; autoscale by metrics or schedule; supports zone/fault-domain distribution where configured; application state still needs separate design.",
+    "interview": "VM Scale Sets manage groups of VM instances and support autoscaling. I use them for horizontally scalable compute behind a load balancer, externalizing state and designing zone-aware availability.",
+    "question": "Which service manages and autoscale groups of VMs?",
+    "options": [
+      "App Service",
+      "VM Scale Sets",
+      "Azure Files",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: VM Scale Sets manage VM groups and support autoscaling."
+  },
+  {
+    "id": "availability-sets",
+    "title": "Availability Sets",
+    "analogy": "Servers are placed in separate racks and updated at different times.",
+    "facts": "Fault domains reduce correlated hardware failure; update domains stagger planned maintenance; Availability Sets are not Availability Zones or regional DR.",
+    "interview": "Availability Sets distribute VMs across fault and update domains to reduce localized hardware-failure and maintenance impact. Availability Zones provide stronger physical separation across datacenter locations.",
+    "question": "What do fault and update domains mitigate?",
+    "options": [
+      "Subscription failures",
+      "Hardware failures and planned maintenance",
+      "DNS resolution",
+      "Database schema errors"
+    ],
+    "correct": 1,
+    "explanation": "Correct: fault domains isolate hardware failure; update domains stagger maintenance."
+  },
+  {
+    "id": "aci",
+    "title": "Azure Container Instances (ACI)",
+    "analogy": "Run a container without renting and managing a whole Kubernetes cluster.",
+    "facts": "Run containers without managing VMs or an orchestrator; suitable for simple isolated containers, jobs, and burst workloads; not a Kubernetes control plane.",
+    "interview": "ACI provides container execution without managing VM infrastructure or Kubernetes nodes. I use it for straightforward jobs or isolated workloads, and choose AKS when Kubernetes orchestration is required.",
+    "question": "Which service runs containers without managing Kubernetes?",
+    "options": [
+      "AKS",
+      "ACI",
+      "AVD",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: ACI runs containers without requiring Kubernetes cluster management."
+  },
+  {
+    "id": "aks",
+    "title": "Azure Kubernetes Service (AKS)",
+    "analogy": "A fleet manager schedules, restarts, scales, and connects container workloads.",
+    "facts": "Managed Kubernetes; clusters, nodes, pods, deployments, services; Microsoft manages control plane in standard AKS; customer manages workloads and configuration.",
+    "interview": "AKS is a managed Kubernetes platform for orchestrating containerized workloads. It reduces control-plane management while the team remains responsible for workload configuration, node pools, security, scaling, and observability.",
+    "question": "Which Azure service provides managed Kubernetes?",
+    "options": [
+      "ACI",
+      "AKS",
+      "Functions",
+      "Azure Files"
+    ],
+    "correct": 1,
+    "explanation": "Correct: AKS is Azure's managed Kubernetes service."
+  },
+  {
+    "id": "functions",
+    "title": "Azure Functions",
+    "analogy": "A specialist is called only when an event occurs.",
+    "facts": "Event-driven serverless compute; triggers include HTTP, timer, queue, and events; bindings simplify integration; hosting plan affects scaling and billing.",
+    "interview": "Azure Functions runs code in response to triggers such as HTTP, timers, and queue messages. I use it for asynchronous processing and integrations, choosing a hosting plan based on scaling, networking, runtime, and cost.",
+    "question": "Which service is designed for event-triggered serverless code?",
+    "options": [
+      "Azure Functions",
+      "Availability Sets",
+      "Azure DNS",
+      "Managed Disks"
+    ],
+    "correct": 0,
+    "explanation": "Correct: Functions runs code in response to events and abstracts much server management."
+  },
+  {
+    "id": "app-service",
+    "title": "Azure App Service",
+    "analogy": "A managed kitchen: bring your application, not the infrastructure.",
+    "facts": "Managed PaaS for web apps and REST APIs; platform manages OS and hosting infrastructure; customer manages code, configuration, identity, and data; supports deployment slots on eligible tiers.",
+    "interview": "App Service is a PaaS hosting platform for web applications and APIs. It reduces infrastructure and OS administration so teams focus on application code, deployment, configuration, scaling, and observability.",
+    "question": "Which service is managed PaaS for web apps and APIs?",
+    "options": [
+      "VMs",
+      "App Service",
+      "VNet",
+      "Queue Storage"
+    ],
+    "correct": 1,
+    "explanation": "Correct: App Service is managed web and API hosting."
+  },
+  {
+    "id": "avd",
+    "title": "Azure Virtual Desktop",
+    "analogy": "A centrally managed virtual work PC delivered remotely.",
+    "facts": "Desktop and application virtualization; host pools, session hosts, application groups, workspaces; supports remote Windows desktops and apps.",
+    "interview": "Azure Virtual Desktop delivers virtualized Windows desktops and applications from Azure. I design host pools, session hosts, identity, profiles, network connectivity, and scaling around concurrency and user experience.",
+    "question": "Which service delivers virtual Windows desktops and applications?",
+    "options": [
+      "AVD",
+      "Functions",
+      "ACI",
+      "Azure DNS"
+    ],
+    "correct": 0,
+    "explanation": "Correct: AVD provides desktop and application virtualization."
+  },
+  {
+    "id": "vnet",
+    "title": "Azure Virtual Network",
+    "analogy": "Your private office campus network in Azure.",
+    "facts": "Private networking boundary; address spaces in CIDR; contains subnets; connects Azure resources and can be extended to internet/on-premises with configured connectivity.",
+    "interview": "A VNet is the foundational private networking boundary for Azure resources. I define non-overlapping address spaces, segment subnets, and configure routing, security, and hybrid connectivity.",
+    "question": "What is the primary purpose of a VNet?",
+    "options": [
+      "Private network connectivity for Azure resources",
+      "Billing",
+      "Object storage",
+      "User authentication"
+    ],
+    "correct": 0,
+    "explanation": "Correct: a VNet provides private networking for Azure resources."
+  },
+  {
+    "id": "subnets",
+    "title": "VNet Subnets",
+    "analogy": "Departments inside an office network, each with its own address range.",
+    "facts": "Subnet is an IP range within a VNet; supports segmentation, NSGs, route tables; same-VNet subnet traffic is not blocked by default; Azure reserves IP addresses.",
+    "interview": "Subnets segment VNet address space into workload tiers. I apply NSGs and route tables for least-privilege flows, plan address capacity, and avoid overlapping ranges.",
+    "question": "Do different subnets in one VNet communicate by default?",
+    "options": [
+      "No, always isolated",
+      "Yes, unless NSGs/routes restrict traffic",
+      "Only over ExpressRoute",
+      "Only with public IPs"
+    ],
+    "correct": 1,
+    "explanation": "Correct: segmentation alone does not block traffic; security rules and routes control it."
+  },
+  {
+    "id": "peering",
+    "title": "VNet Peering",
+    "analogy": "A private bridge between two office campuses.",
+    "facts": "Private connectivity between VNets over Microsoft backbone; private IP communication; non-transitive by default; address spaces must not overlap; global peering supported.",
+    "interview": "VNet peering provides private connectivity between VNets over Microsoft's backbone. I validate non-overlapping address spaces and explicitly design routing, DNS, and security because peering is non-transitive by default.",
+    "question": "If A peers with B and B peers with C, does A automatically reach C?",
+    "options": [
+      "Yes",
+      "No, peering is non-transitive by default",
+      "Only in one subscription",
+      "Only using public IPs"
+    ],
+    "correct": 1,
+    "explanation": "Correct: VNet peering is non-transitive by default."
+  },
+  {
+    "id": "vpn-expressroute",
+    "title": "VPN Gateway vs ExpressRoute",
+    "analogy": "VPN is a secure tunnel over a public road; ExpressRoute is a private leased connection.",
+    "facts": "VPN Gateway uses encrypted VPN tunnels over the internet (IPsec/IKE). ExpressRoute provides private connectivity through a connectivity provider and does not traverse the public internet. ExpressRoute is not automatically end-to-end encrypted.",
+    "interview": "VPN Gateway provides encrypted tunnels over the internet, while ExpressRoute provides private connectivity through a provider. I choose based on bandwidth, latency predictability, security, availability, and cost.",
+    "question": "Which service provides private connectivity that does not traverse the public internet?",
+    "options": [
+      "VPN Gateway",
+      "ExpressRoute",
+      "Azure DNS",
+      "VNet peering"
+    ],
+    "correct": 1,
+    "explanation": "Correct: ExpressRoute uses private provider connectivity; VPN Gateway tunnels over the internet."
+  },
+  {
+    "id": "loadbalancer-appgateway",
+    "title": "Load Balancer vs Application Gateway",
+    "analogy": "A network dispatcher versus a web receptionist that understands URLs.",
+    "facts": "Azure Load Balancer is Layer 4 TCP/UDP. Application Gateway is Layer 7 HTTP/HTTPS and supports host/path routing, TLS termination, and WAF integration.",
+    "interview": "Load Balancer distributes TCP/UDP traffic at Layer 4, whereas Application Gateway provides Layer 7 HTTP routing such as host- and path-based routing. I use Application Gateway for web-aware routing and WAF, and Load Balancer for transport-level distribution.",
+    "question": "Which supports URL path-based HTTP routing?",
+    "options": [
+      "Load Balancer",
+      "Application Gateway",
+      "VPN Gateway",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Application Gateway is Layer 7; Load Balancer is Layer 4."
+  },
+  {
+    "id": "nsg",
+    "title": "Network Security Groups",
+    "analogy": "A security guard checks traffic against allow/deny rules.",
+    "facts": "NSG rules specify source, destination, port, protocol, direction, and priority; associated with subnet or NIC; stateful; lower numerical priority is evaluated first.",
+    "interview": "NSGs enforce network-level allow/deny rules at subnet or NIC scope using rule priorities and traffic properties. I use them for least-privilege segmentation and inspect effective rules when troubleshooting.",
+    "question": "Where can an NSG be associated?",
+    "options": [
+      "Subscription only",
+      "Subnet or NIC",
+      "Resource group only",
+      "Region only"
+    ],
+    "correct": 1,
+    "explanation": "Correct: NSGs associate with subnets and network interfaces."
+  },
+  {
+    "id": "azure-dns",
+    "title": "Azure DNS",
+    "analogy": "An authoritative address book for domain names.",
+    "facts": "Hosts public and private DNS zones; authoritative DNS hosting; private zones can be linked to VNets; not a domain registrar or app-hosting service.",
+    "interview": "Azure DNS hosts authoritative public and private DNS zones. I use public zones for internet name resolution and private zones linked to VNets for internal service discovery.",
+    "question": "Which feature resolves names privately inside linked VNets?",
+    "options": [
+      "Public DNS zone",
+      "Private DNS zone",
+      "Load Balancer",
+      "ExpressRoute"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Private DNS zones provide private name resolution for linked VNets."
+  },
+  {
+    "id": "blob-tiers",
+    "title": "Blob Storage & Hot/Cool/Cold/Archive",
+    "analogy": "Hot is the front shelf; Archive is deep storage that takes time to retrieve.",
+    "facts": "Blob Storage is object storage for unstructured data. Hot: frequent access; Cool: infrequent; Cold: rarely accessed; Archive: offline with rehydration. Lower storage cost generally means higher access/retrieval cost and retention constraints.",
+    "interview": "Blob Storage stores unstructured objects with access tiers trading storage cost against access and retrieval cost. I select Hot, Cool, Cold, or Archive based on access patterns, retention, and recovery latency.",
+    "question": "Which tier is offline and requires rehydration before reading?",
+    "options": [
+      "Hot",
+      "Cool",
+      "Cold",
+      "Archive"
+    ],
+    "correct": 3,
+    "explanation": "Correct: Archive is offline and requires rehydration before data can be read."
+  },
+  {
+    "id": "files",
+    "title": "Azure Files",
+    "analogy": "A managed network file share mounted by multiple machines.",
+    "facts": "Managed file shares using SMB and supported NFS configurations; shared file-system semantics; useful for lift-and-shift shares and user profiles; distinct from Blob and Disks.",
+    "interview": "Azure Files provides managed SMB/NFS file shares mountable by multiple clients. I use it when applications need shared file-system semantics and select authentication, networking, performance, and redundancy deliberately.",
+    "question": "Which service provides managed SMB file shares?",
+    "options": [
+      "Blob Storage",
+      "Azure Files",
+      "Queue Storage",
+      "Managed Disks"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Files provides managed file shares."
+  },
+  {
+    "id": "queues",
+    "title": "Azure Queue Storage",
+    "analogy": "A work-ticket line between producers and background workers.",
+    "facts": "Stores messages for asynchronous decoupling; consumers poll and process messages; design retries and idempotency; Service Bus offers richer broker features.",
+    "interview": "Queue Storage decouples application components through asynchronous messages. I use it to absorb bursts and isolate producer/consumer availability, designing idempotent consumers and retry handling.",
+    "question": "Which storage service holds messages for asynchronous processing?",
+    "options": [
+      "Queue Storage",
+      "Table Storage",
+      "Azure Files",
+      "Managed Disks"
+    ],
+    "correct": 0,
+    "explanation": "Correct: Queue Storage stores messages for asynchronous consumers."
+  },
+  {
+    "id": "tables",
+    "title": "Azure Table Storage",
+    "analogy": "A simple key-value address book with flexible attributes.",
+    "facts": "NoSQL key/attribute store; PartitionKey and RowKey identify entities and shape partitioning/lookups; entities can have different properties; not relational SQL.",
+    "interview": "Table Storage is a NoSQL key/attribute store optimized around PartitionKey and RowKey access patterns. I model partitions around query and scale patterns, and choose relational SQL when joins and relational integrity matter.",
+    "question": "Which two properties identify a Table Storage entity?",
+    "options": [
+      "DatabaseName and TableName",
+      "PartitionKey and RowKey",
+      "BlobName and ContainerName",
+      "SubnetId and VNetId"
+    ],
+    "correct": 1,
+    "explanation": "Correct: PartitionKey and RowKey identify entities."
+  },
+  {
+    "id": "disks",
+    "title": "Azure Managed Disks",
+    "analogy": "A persistent virtual hard drive attached to a VM.",
+    "facts": "Block-level storage for VM OS/data disks; disk types include Ultra, Premium SSD, Standard SSD, Standard HDD; choose by IOPS, throughput, latency, and cost.",
+    "interview": "Managed Disks provide persistent block storage for VMs. I select disk type and size based on IOPS, throughput, latency, and cost, and separately plan backup and DR.",
+    "question": "Which option provides persistent block storage for an Azure VM?",
+    "options": [
+      "Azure Files",
+      "Managed Disks",
+      "Queue Storage",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Managed Disks are block storage volumes attached to VMs."
+  },
+  {
+    "id": "redundancy",
+    "title": "LRS, ZRS, GRS, GZRS",
+    "analogy": "Copies stay in one site, span zones, or add a remote region.",
+    "facts": "LRS: copies in one location. ZRS: synchronous copies across zones. GRS: LRS primary plus asynchronous secondary region. GZRS: ZRS primary plus asynchronous secondary region. RA variants provide read access to secondary.",
+    "interview": "Azure Storage redundancy determines where copies are stored. LRS stays in one location, ZRS spans zones, GRS adds asynchronous geo-replication, and GZRS combines zone redundancy with geo-replication.",
+    "question": "Which option combines zone redundancy in the primary region with asynchronous replication to a secondary region?",
+    "options": [
+      "LRS",
+      "ZRS",
+      "GRS",
+      "GZRS"
+    ],
+    "correct": 3,
+    "explanation": "Correct: GZRS combines ZRS in the primary region with geo-replication."
+  },
+  {
+    "id": "azcopy",
+    "title": "AzCopy",
+    "analogy": "A command-line cargo truck for bulk data movement.",
+    "facts": "Command-line utility for copying data to/from/between Azure Storage; supports scripting and automation; not a GUI browser or sync service.",
+    "interview": "AzCopy is a command-line data transfer utility for scriptable movement to and between Azure Storage. I use it for repeatable bulk transfers and automation with Entra ID or SAS authorization as appropriate.",
+    "question": "Which tool is best for scripted command-line storage transfers?",
+    "options": [
+      "Storage Explorer",
+      "AzCopy",
+      "Azure File Sync",
+      "Cost Analysis"
+    ],
+    "correct": 1,
+    "explanation": "Correct: AzCopy is the command-line transfer utility."
+  },
+  {
+    "id": "storage-explorer",
+    "title": "Azure Storage Explorer",
+    "analogy": "A graphical file manager for Azure Storage.",
+    "facts": "Standalone GUI to browse/manage blobs, files, queues, and tables; useful for interactive inspection and operations; not a synchronization service.",
+    "interview": "Storage Explorer is a GUI for interactively browsing and managing Azure Storage. I use it for inspection and manual operations, while AzCopy handles scripted transfers and File Sync handles server synchronization.",
+    "question": "Which tool provides a GUI for browsing Azure Storage?",
+    "options": [
+      "AzCopy",
+      "Storage Explorer",
+      "Azure File Sync",
+      "VPN Gateway"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Storage Explorer is the graphical management tool."
+  },
+  {
+    "id": "file-sync",
+    "title": "Azure File Sync",
+    "analogy": "A local file-server cache synchronized with a central cloud share.",
+    "facts": "Synchronizes Windows Server file shares with Azure Files; server endpoint and cloud endpoint; cloud tiering keeps frequently used files local and tiers others to Azure.",
+    "interview": "Azure File Sync extends Azure Files to Windows Server through server and cloud endpoints. Cloud tiering optimizes local capacity while keeping the namespace available for hybrid file-share modernization.",
+    "question": "Which service synchronizes Windows Server file shares with Azure Files?",
+    "options": [
+      "AzCopy",
+      "Storage Explorer",
+      "Azure File Sync",
+      "Queue Storage"
+    ],
+    "correct": 2,
+    "explanation": "Correct: Azure File Sync synchronizes Windows Server shares with Azure Files."
+  },
+  {
+    "id": "cosmos-db",
+    "title": "Azure Cosmos DB",
+    "analogy": "A globally distributed data platform serving users close to where they are.",
+    "facts": "Globally distributed NoSQL database; low latency and elastic scale; multiple APIs; configurable consistency; partition-key design is critical.",
+    "interview": "Cosmos DB is a globally distributed NoSQL database for low-latency, elastic, multi-region workloads. I choose API and partition key based on access patterns, then configure consistency, throughput, and regional distribution.",
+    "question": "Which service is associated with globally distributed NoSQL and configurable consistency?",
+    "options": [
+      "Azure SQL",
+      "Cosmos DB",
+      "Azure Files",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Cosmos DB is a globally distributed NoSQL database with configurable consistency."
+  },
+  {
+    "id": "azure-sql",
+    "title": "Azure SQL Database",
+    "analogy": "A managed relational database engine; focus on schema and queries.",
+    "facts": "Fully managed relational PaaS based on SQL Server; T-SQL, transactions, indexes, constraints; Azure manages much infrastructure/patching/backups; distinct from SQL Server on a VM.",
+    "interview": "Azure SQL Database is a managed relational PaaS database. I use it for relational data, T-SQL, and transactions without administering the underlying OS or SQL Server infrastructure.",
+    "question": "Which is a fully managed relational PaaS database based on SQL Server?",
+    "options": [
+      "Cosmos DB",
+      "Azure SQL Database",
+      "Blob Storage",
+      "Table Storage"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure SQL Database is the managed relational PaaS service."
+  },
+  {
+    "id": "entra-id",
+    "title": "Microsoft Entra ID",
+    "analogy": "The identity control plane that signs users in and issues tokens to applications.",
+    "facts": "Cloud identity and access management; formerly Azure Active Directory/Azure AD; authentication, SSO, app identities, users/groups; distinct from AD DS and Entra Domain Services.",
+    "interview": "Microsoft Entra ID is a cloud identity and access management service providing authentication, token issuance, SSO, and identity capabilities. It differs from traditional AD DS; applications commonly integrate using OAuth 2.0 and OpenID Connect.",
+    "question": "Microsoft Entra ID was formerly called what?",
+    "options": [
+      "Azure Resource Manager",
+      "Azure Active Directory",
+      "Azure DNS",
+      "Azure Monitor"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Active Directory was renamed Microsoft Entra ID."
+  },
+  {
+    "id": "mfa",
+    "title": "Multifactor Authentication",
+    "analogy": "Two different proofs, such as a password plus a physical key.",
+    "facts": "Requires factors from different categories: something you know, have, or are. Password plus authenticator approval is two factors; two passwords are not.",
+    "interview": "MFA strengthens authentication by requiring evidence from multiple factor categories rather than relying on a password alone. I prefer phishing-resistant methods where supported and enforce risk-based controls with Conditional Access.",
+    "question": "Which combination represents two different factors?",
+    "options": [
+      "Password + PIN",
+      "Password + authenticator approval",
+      "Two passwords",
+      "Username + email"
+    ],
+    "correct": 1,
+    "explanation": "Correct: password is something you know; authenticator approval is something you have."
+  },
+  {
+    "id": "conditional-access",
+    "title": "Microsoft Entra Conditional Access",
+    "analogy": "An identity-aware policy gate that checks context before granting access.",
+    "facts": "Policy engine evaluates user, resource, device, location, client app, and risk signals; controls can require MFA/compliant device or block; complements RBAC.",
+    "interview": "Conditional Access evaluates identity and contextual signals at sign-in and applies controls such as MFA, compliant-device requirements, or blocking. I use it for adaptive access under Zero Trust and test policies carefully.",
+    "question": "Which capability can require MFA based on sign-in location or risk?",
+    "options": [
+      "Azure DNS",
+      "Conditional Access",
+      "Load Balancer",
+      "Storage Explorer"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Conditional Access evaluates conditions and applies access controls."
+  },
+  {
+    "id": "sso",
+    "title": "Single Sign-On (SSO)",
+    "analogy": "One secure sign-in badge for multiple integrated applications.",
+    "facts": "Authenticate once and access integrated apps; commonly uses SAML, OAuth 2.0, and OpenID Connect depending on scenario; authorization remains separate.",
+    "interview": "SSO lets users authenticate with a central identity provider and access multiple integrated applications without repeated prompts. I use federation protocols and still enforce application-level authorization and session policies.",
+    "question": "What is the main benefit of SSO?",
+    "options": [
+      "Removes authorization",
+      "One authentication can provide access to multiple integrated apps",
+      "Encrypts all databases",
+      "Replaces firewalls"
+    ],
+    "correct": 1,
+    "explanation": "Correct: SSO reduces repeated authentication prompts; it does not remove authorization."
+  },
+  {
+    "id": "zero-trust",
+    "title": "Zero Trust",
+    "analogy": "Check every visitor at every secure door, even if already inside.",
+    "facts": "Principles: verify explicitly, least-privilege access, assume breach. Evaluate identity, device, location, workload, and risk; not a single product or toggle.",
+    "interview": "Zero Trust assumes no implicit trust based on network location and requires explicit verification, least privilege, and an assume-breach mindset. I apply it through identity, device posture, conditional access, segmentation, monitoring, and data protection.",
+    "question": "Which three principles define Zero Trust?",
+    "options": [
+      "Trust internal network, broad access, no alerts",
+      "Verify explicitly, least privilege, assume breach",
+      "Encrypt, buy hardware, disable MFA",
+      "One firewall, one password, one subscription"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Microsoft's Zero Trust principles are verify explicitly, least privilege, and assume breach."
+  },
+  {
+    "id": "defense-in-depth",
+    "title": "Defense in Depth",
+    "analogy": "A castle uses a moat, walls, guards, locked rooms, and protected valuables.",
+    "facts": "Multiple independent security layers across physical, identity, perimeter, network, compute, application, and data; preventive, detective, and recovery controls; complements Zero Trust.",
+    "interview": "Defense in Depth applies multiple protective layers across physical, identity, network, compute, application, and data planes. I combine preventive, detective, and recovery controls so failure at one layer does not become total compromise.",
+    "question": "What is the purpose of Defense in Depth?",
+    "options": [
+      "Rely on one firewall",
+      "Use multiple security layers so one control failure does not expose everything",
+      "Replace identity management",
+      "Make all resources public"
+    ],
+    "correct": 1,
+    "explanation": "Correct: layered controls reduce the chance that one failure compromises the whole system."
+  },
+  {
+    "id": "sovereign-regions",
+    "title": "Sovereign Regions",
+    "analogy": "A sovereign region is like a cloud campus operated under additional jurisdictional and compliance controls for a specific government or market.",
+    "facts": "Sovereign regions are physically and logically isolated Azure instances designed for specific government, national, or regulatory requirements; examples include Azure Government and Azure operated for specific sovereign environments; availability and service catalogs can differ from global Azure.",
+    "interview": "Sovereign regions provide cloud services in environments designed to meet specific jurisdictional, regulatory, and operational requirements. I would validate service availability, identity boundaries, compliance obligations, and connectivity before choosing one.",
+    "question": "Why might an organization choose a sovereign Azure region?",
+    "options": [
+      "To get the lowest latency everywhere",
+      "To meet specific sovereignty, regulatory, or government requirements",
+      "To avoid all identity controls",
+      "To make every Azure service available"
+    ],
+    "correct": 1,
+    "explanation": "Correct: sovereign environments address specific sovereignty, regulatory, and government requirements; they can have a different service catalog."
+  },
+  {
+    "id": "datacenters",
+    "title": "Azure Datacenters",
+    "analogy": "A datacenter is the secure physical facility that houses the servers, storage, networking, power, and cooling behind cloud services.",
+    "facts": "Azure datacenters are secure physical facilities containing compute, storage, and networking infrastructure; regions contain one or more datacenters; Availability Zones are separate datacenter groupings within a region; customers generally consume Azure services without selecting an individual datacenter.",
+    "interview": "Azure datacenters are the physical foundation of Azure infrastructure, grouped into regions and, in many regions, Availability Zones. I design at the region and zone level rather than depending on an individual datacenter location.",
+    "question": "What is the relationship between Azure regions and datacenters?",
+    "options": [
+      "A region is a geographic area containing datacenters",
+      "A datacenter contains multiple Azure geographies",
+      "They are the same thing",
+      "A region is a single VM"
+    ],
+    "correct": 0,
+    "explanation": "Correct: an Azure region is a geographic area containing one or more datacenters."
+  },
+  {
+    "id": "public-private-endpoints",
+    "title": "Public vs Private Endpoints",
+    "analogy": "A public endpoint is a front door reachable from the street; a private endpoint is a private entrance reachable through your organization's network.",
+    "facts": "A public endpoint exposes a service through a public IP/DNS endpoint, subject to service access controls; an Azure Private Endpoint uses a private IP from your VNet to connect privately to a supported Azure service via Azure Private Link; private endpoints reduce exposure to the public internet but require DNS and network design; private endpoint connectivity does not automatically disable a service's public endpoint.",
+    "interview": "Public endpoints provide service access through publicly reachable endpoints, while Private Link private endpoints map a supported service into a VNet using a private IP. I use private endpoints to reduce public exposure and configure private DNS, routing, and service-side public network access deliberately.",
+    "question": "What does an Azure Private Endpoint provide?",
+    "options": [
+      "A public IP for the service",
+      "A private IP in your VNet for a supported Azure service",
+      "A new Azure subscription",
+      "An encrypted VPN tunnel to an office"
+    ],
+    "correct": 1,
+    "explanation": "Correct: a private endpoint uses a private IP from your VNet to connect to a supported service through Private Link."
+  },
+  {
+    "id": "azure-migrate",
+    "title": "Azure Migrate",
+    "analogy": "Azure Migrate is the moving coordinator that inventories your current estate, assesses it, and helps plan the move to Azure.",
+    "facts": "Azure Migrate is a hub for discovery, assessment, and migration of on-premises workloads to Azure; supports migration planning for servers, databases, and applications through tools and partner integrations; assessment helps estimate readiness, sizing, and cost; it is software/tooling-led migration rather than physical shipment of data.",
+    "interview": "Azure Migrate helps discover and assess on-premises workloads and coordinate migration planning to Azure. I use it to understand dependencies, readiness, sizing, and cost before selecting the appropriate migration path.",
+    "question": "Which service helps discover, assess, and plan migration of on-premises workloads to Azure?",
+    "options": [
+      "Azure Data Box",
+      "Azure Migrate",
+      "Azure DNS",
+      "Azure Files"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Migrate supports discovery, assessment, and migration planning."
+  },
+  {
+    "id": "data-box",
+    "title": "Azure Data Box",
+    "analogy": "Data Box is a secure physical moving truck for very large datasets when sending everything over the network would take too long.",
+    "facts": "Azure Data Box is a family of physical devices used to transfer large volumes of data to or from Azure; useful when network bandwidth, transfer time, or cost makes online transfer impractical; devices are shipped to the customer, loaded, and returned to Microsoft for upload; distinguish it from Azure Migrate's discovery and assessment workflow.",
+    "interview": "Azure Data Box supports offline data transfer using shipped physical devices when datasets are too large or network connectivity is constrained. I would evaluate transfer volume, network throughput, security, and migration schedule to decide between online transfer and Data Box.",
+    "question": "Which option is designed for offline transfer of very large datasets using a shipped physical device?",
+    "options": [
+      "Azure Migrate",
+      "Azure Data Box",
+      "AzCopy only",
+      "Azure Storage Explorer"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Data Box uses physical devices for offline bulk data transfer."
+  },
+  {
+    "id": "entra-domain-services",
+    "title": "Microsoft Entra Domain Services",
+    "analogy": "It is a managed compatibility layer for applications that still need classic domain services, without you deploying domain controllers yourself.",
+    "facts": "Microsoft Entra Domain Services provides managed domain services such as domain join, Group Policy, LDAP, Kerberos, and NTLM for compatible workloads; it is distinct from Microsoft Entra ID cloud identity; Microsoft manages the domain controllers, while customers configure and administer the managed domain and connected workloads; it is not a full replacement for every AD DS scenario.",
+    "interview": "Microsoft Entra Domain Services provides managed traditional domain capabilities for legacy applications that require protocols such as LDAP, Kerberos, or NTLM. It reduces domain-controller administration while Entra ID remains the cloud identity foundation.",
+    "question": "Which service provides managed domain join, LDAP, Kerberos, and NTLM capabilities for compatible workloads?",
+    "options": [
+      "Microsoft Entra ID only",
+      "Microsoft Entra Domain Services",
+      "Azure DNS",
+      "Azure RBAC"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Entra Domain Services provides managed domain services for compatible legacy workloads."
+  },
+  {
+    "id": "external-identities",
+    "title": "Microsoft Entra External ID",
+    "analogy": "External identities are guest passes for customers, partners, and suppliers who need access without becoming employees in your organization.",
+    "facts": "Microsoft Entra External ID supports identity and access scenarios for external users such as customers, partners, and guests; enables external collaboration and customer identity experiences; access is governed through invitation, identity provider, authentication, and authorization configuration; external identity is not the same as giving users unrestricted tenant access.",
+    "interview": "Microsoft Entra External ID provides identity capabilities for people outside the organization, including partner collaboration and customer-facing identity scenarios. I define trust, onboarding, authentication, and authorization policies so external users receive only the access required.",
+    "question": "Which identity scenario is Microsoft Entra External ID intended to support?",
+    "options": [
+      "Only Azure VM patching",
+      "Customers, partners, and other external users accessing applications or resources",
+      "Storage redundancy",
+      "VNet route propagation"
+    ],
+    "correct": 1,
+    "explanation": "Correct: External ID supports external-user identity and access scenarios."
+  },
+  {
+    "id": "passwordless",
+    "title": "Passwordless Authentication",
+    "analogy": "Instead of memorizing a secret phrase, you prove possession of a trusted device or key, often with a biometric gesture.",
+    "facts": "Passwordless authentication removes the password as the primary sign-in secret; methods include FIDO2 security keys/passkeys, Windows Hello for Business, and Microsoft Authenticator phone sign-in where supported; phishing-resistant methods bind authentication to the legitimate service or cryptographic key; passwordless is an authentication method, not authorization.",
+    "interview": "Passwordless authentication reduces dependence on reusable passwords by using cryptographic credentials or device-bound methods such as passkeys and FIDO2 security keys. I prioritize phishing-resistant methods and combine them with Conditional Access and least-privilege authorization.",
+    "question": "Which is an example of a phishing-resistant passwordless authentication method?",
+    "options": [
+      "Reusing a complex password",
+      "FIDO2 security key/passkey",
+      "A password hint",
+      "A shared team password"
+    ],
+    "correct": 1,
+    "explanation": "Correct: FIDO2 security keys and passkeys use cryptographic authentication and are designed to resist phishing."
+  },
+  {
+    "id": "azure-rbac",
+    "title": "Azure Role-Based Access Control (RBAC)",
+    "analogy": "RBAC is a permission matrix: assign a job role to a person at a defined scope instead of handing out unrestricted master keys.",
+    "facts": "Azure RBAC manages who can access Azure resources, what they can do, and at what scope; a role assignment combines a security principal, role definition, and scope; scopes include management group, subscription, resource group, and resource; built-in roles include Owner, Contributor, and Reader; apply least privilege and remember Owner can manage access while Contributor cannot grant role assignments by default.",
+    "interview": "Azure RBAC authorizes actions on Azure resources by assigning role definitions to security principals at a specific scope. I use least-privilege built-in or custom roles and assign them at the narrowest practical scope, separating resource administration from access administration.",
+    "question": "Which Azure RBAC role can manage resources but cannot grant access to other users by default?",
+    "options": [
+      "Owner",
+      "Contributor",
+      "Reader",
+      "Global Administrator"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Contributor can manage resources but does not have permission to assign Azure RBAC roles by default."
+  },
+  {
+    "id": "defender-cloud",
+    "title": "Microsoft Defender for Cloud",
+    "analogy": "Defender for Cloud is a security operations dashboard that highlights weak spots, threats, and recommended fixes across cloud workloads.",
+    "facts": "Microsoft Defender for Cloud provides cloud security posture management (CSPM) and workload protection capabilities; secure score and recommendations help improve security posture; workload protections can detect threats for supported resources and plans; it complements but does not replace identity, network, application, and data controls.",
+    "interview": "Microsoft Defender for Cloud helps assess cloud security posture and protect workloads through recommendations, secure score, and threat protection capabilities. I use it to prioritize remediation and improve visibility across Azure and supported multicloud or hybrid environments.",
+    "question": "Which service provides cloud security posture recommendations and workload threat protection?",
+    "options": [
+      "Azure Advisor only",
+      "Microsoft Defender for Cloud",
+      "Azure Storage Explorer",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Defender for Cloud combines posture management capabilities with workload protection features."
+  }
+];
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Shared global state/functions are defined by the original index.html script.
+    topics.push(...architectureTopics);
+    updateDashboard();
+
+    const link = document.querySelector('[data-tab="architecture"]');
+    const pane = document.getElementById("placeholderView");
+    if (!link || !pane) return;
+    link.disabled = false;
+    link.removeAttribute("title");
+
+    function renderArchitecture() {
+      pane.innerHTML = `
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div><div class="eyebrow">Domain 02 / Azure fundamentals</div>
+            <h1 class="mt-2 text-3xl font-black tracking-tight text-white md:text-4xl">Architecture &amp; Services</h1>
+            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Azure architecture, compute, networking, storage, databases, identity, and security.</p></div>
+          <div class="pill rounded-xl px-4 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Exam domain weight</div><div class="mt-1 text-xl font-black text-sky-300">35–40%</div></div>
+        </div>
+        <div class="mb-6 grid gap-3 sm:grid-cols-3">
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Concepts</div><div class="mt-1 text-2xl font-black text-white">48</div><div class="mt-1 text-[11px] text-slate-500">Requested topic list</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">First correct answer</div><div class="mt-1 text-2xl font-black text-emerald-300">+50 XP</div><div class="mt-1 text-[11px] text-slate-500">Once per concept</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Learning method</div><div class="mt-1 text-lg font-bold text-white">Understand → Recall</div><div class="mt-1 text-[11px] text-slate-500">Explain each service aloud</div></div>
+        </div>
+        <div id="architectureTopicContainer" class="space-y-5"></div>
+        <div class="mt-7 rounded-2xl border border-amber-400/20 bg-amber-400/[.05] p-4">
+          <div class="font-bold text-amber-100">Official exam-scope gap</div>
+          <p class="mt-1 text-sm leading-6 text-slate-300">These 36 cards cover the topics you listed, but they do not constitute 100% of the current Microsoft AZ-900 Domain 2 outline. Additional objectives include sovereign regions, datacenters, public/private endpoints, Azure Migrate and Data Box, Microsoft Entra Domain Services, external identities, passwordless authentication, Azure RBAC, and Microsoft Defender for Cloud. Add these before treating Domain 2 as fully covered.</p>
+        </div>`;
+      const root = document.getElementById("architectureTopicContainer");
+
+      architectureTopics.forEach((t, index) => {
+        const done = state.completed.includes(t.id);
+        const card = document.createElement("article");
+        card.className = "topic-card overflow-hidden rounded-2xl";
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700/50 px-5 py-4 md:px-6">
+            <div><div class="eyebrow">Concept ${String(index+1).padStart(2,"0")} / 48</div><h2 class="mt-1 text-xl font-extrabold text-white">${t.title}</h2></div>
+            <span id="status-${t.id}" class="pill rounded-full px-3 py-1.5 text-[11px] font-bold ${done ? "text-emerald-300" : "text-slate-400"}">${done ? "✓ MASTERED" : "IN PROGRESS"}</span>
+          </div>
+          <div class="grid gap-5 p-5 md:p-6 xl:grid-cols-2">
+            <section class="space-y-2"><div class="eyebrow">01 / Plain-English analogy</div><p class="text-sm leading-7 text-slate-300">${t.analogy}</p></section>
+            <section class="space-y-3"><div class="eyebrow">02 / Exam keywords</div><ul class="space-y-3">${t.facts.split("; ").map(x=>`<li class="fact text-sm leading-6 text-slate-300">${x}</li>`).join("")}</ul></section>
+            <section class="rounded-xl border border-violet-400/15 bg-violet-400/[.045] p-4 xl:col-span-2">
+              <div class="eyebrow !text-violet-300">03 / Interview flex • Say this out loud</div><p class="mt-3 text-sm leading-7 text-slate-200">${t.interview}</p>
+              <button class="mt-3 text-xs font-semibold text-violet-300 underline underline-offset-4" data-copy="${t.id}">Copy answer</button>
+            </section>
+            <section class="rounded-xl border border-amber-400/20 bg-amber-400/[.045] p-4 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="eyebrow !text-amber-300">04 / Trap alert • Quick check</div><p class="mt-2 text-sm font-semibold leading-6 text-slate-100">${t.question}</p></div><span class="rounded-full bg-amber-300/10 px-3 py-1 text-[11px] font-bold text-amber-200">+50 XP</span></div>
+              <div class="mt-4 grid gap-2 sm:grid-cols-2" id="options-${t.id}">${t.options.map((o,i)=>`<button class="answer-btn focus-ring rounded-xl px-4 py-3 text-left text-sm text-slate-300" data-topic="${t.id}" data-option="${i}"><span class="mr-2 text-xs text-slate-500">${String.fromCharCode(65+i)}.</span>${o}</button>`).join("")}</div>
+              <p id="feedback-${t.id}" class="mt-3 hidden rounded-lg p-3 text-sm leading-6"></p>
+              <p class="mt-3 text-[11px] text-slate-500">${done ? "XP already awarded. Retry for recall." : "One first-correct reward per concept."}</p>
+            </section>
+          </div>`;
+        root.appendChild(card);
+      });
+
+      root.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => answer(b.dataset.topic, Number(b.dataset.option))));
+      root.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+        const t = architectureTopics.find(x=>x.id===b.dataset.copy);
+        try { await navigator.clipboard.writeText(t.interview); b.textContent = "Copied"; }
+        catch { b.textContent = "Clipboard unavailable — select the answer to copy"; }
+      }));
+    }
+
+    function answer(id, selected) {
+      const t = architectureTopics.find(x=>x.id===id);
+      const buttons = [...document.querySelectorAll(`#options-${id} button`)];
+      const feedback = document.getElementById("feedback-"+id);
+      buttons.forEach((b,i)=>{ b.disabled=true; if(i===t.correct)b.classList.add("correct"); else if(i===selected)b.classList.add("incorrect"); });
+      if(selected===t.correct) {
+        const earned = awardXP(id);
+        feedback.className = "mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/[.08] p-3 text-sm leading-6 text-emerald-100";
+        feedback.innerHTML = `<strong>${earned ? "Correct — +50 XP earned." : "Correct — already credited."}</strong> ${t.explanation}`;
+        const status=document.getElementById("status-"+id); status.textContent="✓ MASTERED"; status.className="pill rounded-full px-3 py-1.5 text-[11px] font-bold text-emerald-300";
+      } else {
+        state.streak=0; persist(); updateDashboard();
+        feedback.className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-sm leading-6 text-rose-100";
+        feedback.innerHTML=`<strong>Not quite.</strong> ${t.explanation}`;
+      }
+      feedback.classList.remove("hidden");
+    }
+
+    // The original navigation handler switches the pane first; this listener renders it.
+    link.addEventListener("click", renderArchitecture);
+  });
+})();
+</script>
+
+        <button class="sidebar-link focus-ring flex w-full items-start gap-3 rounded-xl p-3 text-left" data-tab="architecture">
+          <span class="mt-0.5 text-lg">◈</span><span><span class="block text-sm font-bold">2. Architecture & Services</span><span class="mt-1 block text-xs text-slate-500">35–40% • Core Azure services</span></span>
+        </button>
+        <!-- TAB 3 REPLACEMENT BLOCK: replace <!-- PASTE_TAB_3_HERE --> with this complete script. -->
+<script>
+(() => {
+  const governanceTopics = [
+  {
+    "id": "cost-factors",
+    "title": "Azure Cost Factors",
+    "analogy": "A cloud bill is like a utility bill: the meter, usage duration, location, and optional add-ons all affect the total.",
+    "facts": "Cost depends on resource type/SKU, size, region, usage duration, storage capacity/transactions, inbound and outbound data transfer, licensing, support plan, and selected redundancy; stopping a VM may stop compute charges but attached storage/network resources can continue billing; reservations and savings plans can reduce eligible compute costs in exchange for commitment; right-sizing, autoscaling, budgets, and cost analysis help control spend.",
+    "interview": "Azure cost is driven by the selected service and SKU, region, capacity, runtime, storage, network transfer, and licensing. I manage it through tagging, budgets, cost analysis, right-sizing, lifecycle policies, and appropriate commitment discounts.",
+    "question": "A VM is deallocated, but its managed disks remain. Which statement is most accurate?",
+    "options": [
+      "All charges for the VM and related resources stop",
+      "Compute billing may stop, but attached storage can still incur charges",
+      "Azure deletes the disks automatically",
+      "Deallocation always removes the public IP and every charge"
+    ],
+    "correct": 1,
+    "explanation": "Correct: deallocation generally stops compute billing, but disks and other retained resources can continue to incur charges."
+  },
+  {
+    "id": "pricing-calculator",
+    "title": "Azure Pricing Calculator",
+    "analogy": "Before building a house, estimate the materials and labor. The Pricing Calculator estimates the cost of a planned Azure solution.",
+    "facts": "The Pricing Calculator estimates prospective Azure service costs before deployment; select services, region, tiers, sizes, and expected usage; estimates are assumptions, not guaranteed invoices; pricing can vary by agreement, region, usage, and discounts.",
+    "interview": "I use the Azure Pricing Calculator to model expected Azure charges for a proposed architecture before deployment. I enter the relevant services, region, SKUs, and usage assumptions, then validate estimates against the organization's pricing agreement and actual usage.",
+    "question": "You are designing a new Azure environment and need an estimate of its monthly cost before creating resources. Which tool should you use?",
+    "options": [
+      "TCO Calculator",
+      "Azure Pricing Calculator",
+      "Azure Advisor",
+      "Service Health"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Pricing Calculator estimates the prospective cost of Azure services."
+  },
+  {
+    "id": "tco-calculator",
+    "title": "Total Cost of Ownership (TCO) Calculator",
+    "analogy": "Pricing a new cloud setup is like pricing a new car; TCO compares the full cost of keeping the old car versus switching.",
+    "facts": "The TCO Calculator compares estimated on-premises infrastructure costs with Azure costs over a selected period; considers server, storage, networking, facilities, electricity, and IT labor assumptions; it is a planning estimate and depends on inputs; it is not the tool for estimating one new Azure architecture's service bill.",
+    "interview": "I use the TCO Calculator to compare the estimated cost of an existing on-premises estate with an Azure migration over time. I model current infrastructure and operating assumptions, then compare them with the estimated Azure cost to support a migration business case.",
+    "question": "An organization wants to compare its current datacenter costs with the estimated cost of moving workloads to Azure. Which tool fits?",    "options": [
+      "Azure Pricing Calculator",
+      "TCO Calculator",
+      "Azure Monitor",
+      "Azure Policy"
+    ],
+    "correct": 1,
+    "explanation": "Correct: TCO Calculator compares on-premises total costs with Azure costs; Pricing Calculator estimates Azure service pricing."
+  },
+  {
+    "id": "cost-management",
+    "title": "Cost Management + Billing",
+    "analogy": "A finance dashboard that shows where money went, forecasts spend, and warns before budgets are exceeded.",
+    "facts": "Azure Cost Management + Billing supports cost analysis, budgets, forecasts, exports, and billing scope views; budgets can trigger alerts but do not automatically stop resources by default; cost allocation and chargeback can use tags and scopes; cost analysis reports historical and current cost data.",
+    "interview": "Cost Management + Billing gives visibility into actual and forecast Azure spending through cost analysis, budgets, and exports. I use budgets and alerts for governance, then combine them with automation or policy controls because a budget alert does not itself stop spending.",
+    "question": "Does creating an Azure budget automatically stop resources when the budget amount is reached?",
+    "options": [
+      "Yes, all resources are automatically shut down",
+      "No, budgets can alert but do not automatically stop resources by default",
+      "Yes, but only VMs",
+      "No, budgets only work for storage"
+    ],
+    "correct": 1,
+    "explanation": "Correct: budgets provide monitoring and alerting; stopping resources requires separate automation or controls."
+  },
+  {
+    "id": "tags",
+    "title": "Azure Resource Tags",
+    "analogy": "Tags are labels on boxes in a warehouse so finance and operations can identify owner, project, environment, and cost center.",
+    "facts": "Tags are name/value metadata applied to supported Azure resources; common keys include Environment, Owner, CostCenter, and Application; tags support organization, reporting, automation, and cost allocation; tags are not inherited automatically by every resource unless configured through policy or automation; resource groups and resources can have separate tags.",
+    "interview": "I use tags as metadata for ownership, environment, application, and cost-center reporting. I standardize allowed keys and values and use Azure Policy or automation to enforce and propagate tagging conventions where needed.",
+    "question": "A finance team needs to group Azure costs by application owner. Which feature is most appropriate?",
+    "options": [
+      "Resource locks",
+      "Tags",
+      "Availability Zones",
+      "Private endpoints"
+    ],
+    "correct": 1,
+    "explanation": "Correct: tags provide metadata that can be used to organize and analyze costs by owner or application."
+  },
+  {
+    "id": "policy-vs-rbac",
+    "title": "Azure Policy vs Azure RBAC",
+    "analogy": "RBAC decides who can enter a building and what rooms they can access; Policy decides what kinds of buildings and rooms are allowed to exist.",
+    "facts": "Azure RBAC controls who can perform actions on resources (authorization); Azure Policy evaluates resource properties and enforces organizational standards/compliance; Policy can audit, deny, append, modify, or deploy related configuration depending on effect; RBAC and Policy solve different problems and are often used together.",
+    "interview": "Azure RBAC answers who can perform which management actions at a given scope, while Azure Policy governs which resource configurations are allowed or compliant. I use RBAC for least-privilege authorization and Policy for guardrails such as allowed regions, SKUs, and required tags.",
+    "question": "An organization wants to prevent users from deploying resources outside approved Azure regions. Which service should enforce this?",
+    "options": [
+      "Azure RBAC",
+      "Azure Policy",
+      "Resource Health",
+      "Application Insights"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Policy evaluates resource properties and can deny deployments outside approved locations. RBAC controls permissions."
+  },
+  {
+    "id": "resource-locks",
+    "title": "Resource Locks: CanNotDelete vs ReadOnly",
+    "analogy": "A lock is a safety latch on a cabinet. One lock prevents removal; the stronger lock also prevents changing what is inside.",
+    "facts": "<strong>CanNotDelete</strong> allows authorized users to read and modify a resource but blocks deletion; <strong>ReadOnly</strong> allows reads but blocks updates and deletion; locks can be applied at subscription, resource group, or resource scope and inherited by descendants; locks override permissions, including Owner, until removed by an authorized user; locks do not replace backups.",
+    "interview": "Resource locks protect against accidental operations independently of ordinary RBAC permissions. CanNotDelete blocks deletion while permitting updates; ReadOnly blocks both updates and deletion, so I choose the least restrictive lock that protects the workload.",
+    "question": "An Owner must be prevented from accidentally deleting a critical resource, but updates must remain possible. Which lock is appropriate?",
+    "options": [
+      "ReadOnly",
+      "CanNotDelete",
+      "Azure Policy audit",
+      "Contributor role"
+    ],
+    "correct": 1,
+    "explanation": "Correct: CanNotDelete blocks deletion while allowing updates. ReadOnly would also block updates."
+  },
+  {
+    "id": "purview",
+    "title": "Microsoft Purview",
+    "analogy": "Purview is a data-governance catalog that helps an organization understand what data it has, where it lives, and how it should be governed.",
+    "facts": "Microsoft Purview supports data governance, discovery/cataloging, classification, lineage, and compliance-related capabilities across data estates; it helps identify and govern sensitive data; it is not the same as Azure Policy (resource configuration governance) or RBAC (resource authorization); capabilities and portal experiences evolve across Purview solutions.",
+    "interview": "Microsoft Purview helps organizations discover, classify, catalog, and govern data across their estate, including understanding lineage and sensitive information. I use it for data governance and compliance visibility rather than controlling Azure resource deployment permissions.",
+    "question": "An organization needs to discover sensitive data, classify it, and understand data lineage across its estate. Which service fits?",
+    "options": [
+      "Azure Policy",
+      "Microsoft Purview",
+      "Azure Load Balancer",
+      "Azure Advisor"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Purview provides data governance capabilities such as cataloging, classification, and lineage."
+  },
+  {
+    "id": "service-trust-portal",
+    "title": "Microsoft Service Trust Portal",
+    "analogy": "A secure evidence room containing Microsoft's audit reports, certifications, and compliance documentation.",
+    "facts": "The Service Trust Portal provides access to Microsoft's audit reports, compliance documentation, and trust-related resources; access to some materials requires authentication and acceptance of terms; it helps customers assess Microsoft's compliance posture; it is not a tool that configures compliance policies in a customer's subscription.",
+    "interview": "I use the Service Trust Portal to review Microsoft's audit reports, certifications, and compliance documentation when assessing cloud-provider assurance. It provides evidence about Microsoft's controls, while customers remain responsible for their own compliance obligations and configurations.",
+    "question": "Where should a customer obtain Microsoft's audit reports and compliance documentation?",
+    "options": [
+      "Azure Pricing Calculator",
+      "Microsoft Service Trust Portal",
+      "Azure Resource Graph",
+      "Application Insights"
+    ],
+    "correct": 1,
+    "explanation": "Correct: the Service Trust Portal provides Microsoft's compliance and audit documentation."
+  },
+  {
+    "id": "iac-arm-bicep",
+    "title": "Infrastructure as Code: ARM Templates vs Bicep",
+    "analogy": "Both are blueprints for a building. ARM JSON is a detailed low-level blueprint; Bicep is a cleaner language that compiles into that blueprint.",
+    "facts": "Infrastructure as Code (IaC) defines infrastructure declaratively in files for repeatable deployments; ARM templates are JSON-based declarative templates processed by Azure Resource Manager; Bicep is a domain-specific language with simpler syntax that compiles to ARM JSON; both support repeatable, version-controlled deployments; Bicep does not replace ARM as the deployment engine.",
+    "interview": "IaC describes the desired infrastructure state in version-controlled code so deployments are repeatable and reviewable. ARM templates use declarative JSON, while Bicep offers a more concise authoring language that compiles to ARM templates and deploys through ARM.",
+    "question": "Which statement about Bicep is correct?",
+    "options": [
+      "Bicep replaces Azure Resource Manager",
+      "Bicep is a higher-level language that compiles to ARM templates",
+      "Bicep is a relational database",
+      "Bicep can deploy only virtual machines"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Bicep is an authoring language that compiles to ARM JSON; Azure Resource Manager remains the deployment service."
+  },
+  {
+    "id": "azure-arc",
+    "title": "Azure Arc",
+    "analogy": "Arc is like a universal control panel that brings servers and Kubernetes clusters outside Azure into Azure management.",
+    "facts": "Azure Arc extends Azure management and governance to supported on-premises, edge, and multicloud resources; Azure Arc-enabled servers represent non-Azure machines in Azure Resource Manager; Arc-enabled Kubernetes connects Kubernetes clusters; Arc is not a migration tool and does not physically move workloads to Azure.",
+    "interview": "Azure Arc projects supported non-Azure resources into Azure management so teams can apply inventory, governance, and supported services consistently across hybrid and multicloud estates. It extends the control plane; it does not mean the workload has migrated into Azure datacenters.",
+    "question": "A company wants to manage and apply Azure governance to servers running in its own datacenter and another cloud. Which service is designed for this?",
+    "options": [
+      "Azure Migrate",
+      "Azure Arc",
+      "Azure Data Box",
+      "Azure DNS"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Arc extends Azure management and governance to supported on-premises and multicloud resources."
+  },
+  {
+    "id": "azure-portal-cloudshell",
+    "title": "Azure Portal, Cloud Shell, CLI & PowerShell",
+    "analogy": "Portal is the graphical cockpit; Cloud Shell is a browser-based terminal; CLI and PowerShell are two command interfaces.",
+    "facts": "Azure portal is a web-based graphical interface; Azure Cloud Shell is a browser-accessible shell with authenticated Azure context and common tools; Azure CLI uses commands such as az; Azure PowerShell uses PowerShell cmdlets such as Get-AzResource; Cloud Shell supports Bash and PowerShell; local CLI/PowerShell installations are also possible.",
+    "interview": "I choose the portal for interactive GUI administration and Cloud Shell for browser-based command execution without local tool setup. Azure CLI is command-oriented and cross-platform, while Azure PowerShell exposes Azure operations through PowerShell cmdlets and scripting.",
+    "question": "A user needs to run Azure CLI commands from a browser without installing the CLI locally. What should they use?",
+    "options": [
+      "Azure Service Health",
+      "Azure Cloud Shell",
+      "Azure Advisor",
+      "Microsoft Purview"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Cloud Shell is a browser-based authenticated shell with Azure CLI and Azure PowerShell available."
+  },
+  {
+    "id": "arm",
+    "title": "Azure Resource Manager (ARM)",
+    "analogy": "ARM is the deployment front door and control plane that receives requests to create, update, or delete Azure resources.",
+    "facts": "Azure Resource Manager is the management/deployment service for Azure; requests from portal, CLI, PowerShell, SDKs, and templates are handled through ARM; it provides consistent APIs, resource organization, RBAC, Policy, locks, and deployment orchestration; ARM templates are declarative deployment files, not the ARM service itself.",
+    "interview": "Azure Resource Manager is the control plane that receives and orchestrates management requests for Azure resources. Templates, portal, CLI, PowerShell, and SDKs use ARM so governance and deployment behavior can be applied consistently.",
+    "question": "What is Azure Resource Manager?",
+    "options": [
+      "A physical datacenter",
+      "The Azure management and deployment service/control plane",
+      "A NoSQL database",
+      "A monitoring dashboard"
+    ],
+    "correct": 1,
+    "explanation": "Correct: ARM is Azure's management and deployment service; ARM templates are one way to describe deployments."
+  },
+  {
+    "id": "azure-monitor",
+    "title": "Azure Monitor",
+    "analogy": "A central observability platform collecting telemetry from applications and infrastructure, then helping teams analyze and react.",
+    "facts": "Azure Monitor collects and analyzes metrics and logs from Azure and supported hybrid/multicloud environments; Log Analytics workspaces store/query log data using Kusto Query Language (KQL); alerts evaluate metrics/logs/activity and can trigger action groups; dashboards/workbooks visualize telemetry; Azure Monitor is broader than Application Insights.",
+    "interview": "Azure Monitor is the unified observability platform for metrics, logs, and alerts across applications and infrastructure. I use metrics for time-series signals, Log Analytics and KQL for log investigation, and alert rules with action groups for operational response.",
+    "question": "A team needs to collect metrics and logs from Azure resources and configure alert rules. Which platform should it use?",
+    "options": [
+      "Microsoft Purview",
+      "Azure Monitor",
+      "Azure Policy",
+      "Azure Arc"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Azure Monitor collects and analyzes telemetry and supports alerting."
+  },
+  {
+    "id": "log-analytics-alerts",
+    "title": "Log Analytics & Azure Monitor Alerts",
+    "analogy": "Log Analytics is the investigation workbench; alerts are the smoke detector that notifies the team when a condition occurs.",
+    "facts": "Log Analytics workspaces store log data for querying with KQL; log queries support investigation and analysis; metric alerts evaluate metric thresholds; log search alerts evaluate query results; action groups define notification/automation actions; alerts do not automatically fix a problem unless remediation automation is configured.",
+    "interview": "I use Log Analytics and KQL to query and correlate telemetry, then configure metric or log alert rules with action groups for notification and response. Alerting detects conditions; remediation requires a separate runbook, automation, or operational action.",
+    "question": "Which language is used to query data in Azure Monitor Log Analytics?",
+    "options": [
+      "SQL",
+      "Kusto Query Language (KQL)",
+      "C#",
+      "Bicep"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Log Analytics uses KQL for querying log data."
+  },
+  {
+    "id": "application-insights",
+    "title": "Application Insights",
+    "analogy": "A flight recorder for an application: it tracks requests, dependencies, failures, response times, and user behavior.",
+    "facts": "Application Insights is an application performance monitoring (APM) feature in Azure Monitor; collects application telemetry such as requests, dependencies, exceptions, traces, and performance; supports distributed tracing and application maps; instrument applications using supported SDKs/agents or OpenTelemetry approaches; it is focused on application telemetry, not Azure resource policy.",
+    "interview": "Application Insights provides application-level observability for requests, dependencies, exceptions, traces, and performance. I use it to diagnose latency and failures across distributed services, correlating telemetry with infrastructure signals in Azure Monitor.",
+    "question": "A developer needs request rates, dependency failures, exception traces, and response-time telemetry for a web application. Which tool is most appropriate?",
+    "options": [
+      "Azure Advisor",
+      "Application Insights",
+      "Azure Policy",
+      "Service Trust Portal"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Application Insights is Azure Monitor's APM capability for application telemetry."
+  },
+  {
+    "id": "azure-advisor",
+    "title": "Azure Advisor",
+    "analogy": "A cloud consultant that reviews your setup and recommends ways to improve it.",
+    "facts": "Azure Advisor analyzes deployed resources and provides personalized recommendations across categories such as reliability, security, performance, operational excellence, and cost; recommendations are advisory and do not automatically apply changes by default; it is not the same as Service Health.",
+    "interview": "Azure Advisor analyzes resource configuration and usage to recommend improvements in cost, security, reliability, performance, and operational excellence. I use it as a continuous optimization input, then validate and implement recommendations through change control.",
+    "question": "A team wants recommendations to right-size underutilized VMs and improve reliability. Which service should it consult?",
+    "options": [
+      "Azure Service Health",
+      "Azure Advisor",
+      "Azure DNS",
+      "Microsoft Purview"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Advisor provides personalized best-practice recommendations for deployed resources."
+  },
+  {
+    "id": "service-health",
+    "title": "Azure Service Health",
+    "analogy": "A status feed for Azure services and regions that tells you about incidents, planned maintenance, and advisories affecting you.",
+    "facts": "Azure Service Health provides personalized information about Azure service issues, planned maintenance, and health advisories affecting configured subscriptions/regions; Resource Health reports the health of an individual resource; Azure status is a broad public view of service status; Service Health can support alerts and action plans.",
+    "interview": "Azure Service Health provides personalized notifications about service incidents, planned maintenance, and advisories relevant to my subscriptions and regions. I distinguish it from Resource Health, which focuses on an individual resource, and Azure status, which is a broad public status view.",
+    "question": "A company wants alerts about planned maintenance and Azure incidents affecting its subscribed regions. Which service should it use?",
+    "options": [
+      "Azure Advisor",
+      "Azure Service Health",
+      "Application Insights",
+      "Azure Policy"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Service Health reports incidents, planned maintenance, and advisories relevant to subscriptions and regions."
+  },
+  {
+    "id": "resource-health",
+    "title": "Azure Resource Health",
+    "analogy": "A per-resource medical check: is this particular VM or database healthy right now?",
+    "facts": "Resource Health provides health status for an individual Azure resource; Service Health covers service incidents, planned maintenance, and advisories affecting subscriptions/regions; use resource-specific health history to investigate availability issues; it is not a replacement for application-level telemetry.",
+    "interview": "Resource Health reports the health of an individual Azure resource, while Service Health reports broader Azure service events relevant to a subscription or region. I correlate both with Azure Monitor telemetry to isolate platform-level versus workload-level problems.",
+    "question": "You need to check the health status of one specific virtual machine, not a regional Azure outage. Which feature should you use?",
+    "options": [
+      "Azure Service Health",
+      "Resource Health",
+      "Azure Advisor",
+      "TCO Calculator"
+    ],
+    "correct": 1,
+    "explanation": "Correct: Resource Health focuses on the health of an individual resource."
+  }
+];
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Register these topics with the original application's shared readiness and XP engine.
+    topics.push(...governanceTopics);
+    updateDashboard();
+
+    const link = document.querySelector('[data-tab="governance"]');
+    const pane = document.getElementById("placeholderView");
+    if (!link || !pane) return;
+    link.disabled = false;
+    link.removeAttribute("title");
+
+    function renderGovernance() {
+      pane.innerHTML = `
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div><div class="eyebrow">Domain 03 / Governance &amp; operations</div>
+            <h1 class="mt-2 text-3xl font-black tracking-tight text-white md:text-4xl">Management &amp; Governance</h1>
+            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Cost control, compliance, governance, deployment tooling, and operational monitoring.</p></div>
+          <div class="pill rounded-xl px-4 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Exam domain weight</div><div class="mt-1 text-xl font-black text-sky-300">30–35%</div></div>
+        </div>
+        <div class="mb-6 grid gap-3 sm:grid-cols-3">
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Concepts</div><div class="mt-1 text-2xl font-black text-white">18</div><div class="mt-1 text-[11px] text-slate-500">Cost, governance, IaC, monitoring</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">First correct answer</div><div class="mt-1 text-2xl font-black text-emerald-300">+50 XP</div><div class="mt-1 text-[11px] text-slate-500">Once per concept</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Recall strategy</div><div class="mt-1 text-lg font-bold text-white">Trigger → Tool</div><div class="mt-1 text-[11px] text-slate-500">Map requirements to Azure services</div></div>
+        </div>
+        <div id="governanceTopicContainer" class="space-y-5"></div>`;
+      const root = document.getElementById("governanceTopicContainer");
+
+      governanceTopics.forEach((t, index) => {
+        const done = state.completed.includes(t.id);
+        const card = document.createElement("article");
+        card.className = "topic-card overflow-hidden rounded-2xl";
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700/50 px-5 py-4 md:px-6">
+            <div><div class="eyebrow">Concept ${String(index+1).padStart(2,"0")} / 18</div><h2 class="mt-1 text-xl font-extrabold text-white">${t.title}</h2></div>
+            <span id="status-${t.id}" class="pill rounded-full px-3 py-1.5 text-[11px] font-bold ${done ? "text-emerald-300" : "text-slate-400"}">${done ? "✓ MASTERED" : "IN PROGRESS"}</span>
+          </div>
+          <div class="grid gap-5 p-5 md:p-6 xl:grid-cols-2">
+            <section class="space-y-2"><div class="eyebrow">01 / Plain-English analogy</div><p class="text-sm leading-7 text-slate-300">${t.analogy}</p></section>
+            <section class="space-y-3"><div class="eyebrow">02 / Exam keywords</div><p class="fact text-sm leading-7 text-slate-300">${t.facts}</p></section>
+            <section class="rounded-xl border border-violet-400/15 bg-violet-400/[.045] p-4 xl:col-span-2">
+              <div class="eyebrow !text-violet-300">03 / Interview flex • Say this out loud</div><p class="mt-3 text-sm leading-7 text-slate-200">${t.interview}</p>
+              <button class="mt-3 text-xs font-semibold text-violet-300 underline underline-offset-4" data-copy="${t.id}">Copy answer</button>
+            </section>
+            <section class="rounded-xl border border-amber-400/20 bg-amber-400/[.045] p-4 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="eyebrow !text-amber-300">04 / Trap alert • Quick check</div><p class="mt-2 text-sm font-semibold leading-6 text-slate-100">${t.question}</p></div><span class="rounded-full bg-amber-300/10 px-3 py-1 text-[11px] font-bold text-amber-200">+50 XP</span></div>
+              <div class="mt-4 grid gap-2 sm:grid-cols-2" id="options-${t.id}">${t.options.map((o,i)=>`<button class="answer-btn focus-ring rounded-xl px-4 py-3 text-left text-sm text-slate-300" data-topic="${t.id}" data-option="${i}"><span class="mr-2 text-xs text-slate-500">${String.fromCharCode(65+i)}.</span>${o}</button>`).join("")}</div>
+              <p id="feedback-${t.id}" class="mt-3 hidden rounded-lg p-3 text-sm leading-6"></p>
+              <p class="mt-3 text-[11px] text-slate-500">${done ? "XP already awarded. Retry for recall." : "One first-correct reward per concept."}</p>
+            </section>
+          </div>`;
+        root.appendChild(card);
+      });
+
+      root.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => answer(b.dataset.topic, Number(b.dataset.option))));
+      root.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+        const t = governanceTopics.find(x=>x.id===b.dataset.copy);
+        try { await navigator.clipboard.writeText(t.interview); b.textContent="Copied"; }
+        catch { b.textContent="Clipboard unavailable — select the answer to copy"; }
+      }));
+    }
+
+    function answer(id, selected) {
+      const t = governanceTopics.find(x=>x.id===id);
+      const buttons=[...document.querySelectorAll(`#options-${id} button`)];
+      const feedback=document.getElementById("feedback-"+id);
+      buttons.forEach((b,i)=>{b.disabled=true;if(i===t.correct)b.classList.add("correct");else if(i===selected)b.classList.add("incorrect");});
+      if(selected===t.correct){
+        const earned=awardXP(id);
+        feedback.className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/[.08] p-3 text-sm leading-6 text-emerald-100";
+        feedback.innerHTML=`<strong>${earned ? "Correct — +50 XP earned." : "Correct — already credited."}</strong> ${t.explanation}`;
+        const status=document.getElementById("status-"+id);status.textContent="✓ MASTERED";status.className="pill rounded-full px-3 py-1.5 text-[11px] font-bold text-emerald-300";
+      } else {
+        state.streak=0;persist();updateDashboard();
+        feedback.className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-sm leading-6 text-rose-100";
+        feedback.innerHTML=`<strong>Not quite.</strong> ${t.explanation}`;
+      }
+      feedback.classList.remove("hidden");
+    }
+
+    link.addEventListener("click", renderGovernance);
+  });
+})();
+</script>
+
+        <button class="sidebar-link focus-ring flex w-full items-start gap-3 rounded-xl p-3 text-left" data-tab="governance">
+          <span class="mt-0.5 text-lg">⌘</span><span><span class="block text-sm font-bold">3. Management & Governance</span><span class="mt-1 block text-xs text-slate-500">30–35% • Governance and operations</span></span>
+        </button>
+        <!-- TAB 4 REPLACEMENT BLOCK: replace <!-- PASTE_TAB_4_HERE --> with this complete script. -->
+<script>
+(() => {
+  const examQuestions = [
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A company wants to deploy a custom operating system and install its own runtime on Azure. Which cloud service model provides the required OS-level control?",
+    "options": [
+      "SaaS",
+      "PaaS",
+      "IaaS",
+      "Serverless"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "IaaS gives the customer control of the guest OS and installed software.",
+    "optionExplanations": [
+      "SaaS is a provider-managed application.",
+      "PaaS abstracts the OS and runtime platform.",
+      "IaaS provides guest OS control.",
+      "Serverless abstracts server management rather than exposing guest OS control."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A developer deploys application code to a managed web hosting platform and does not want to patch the operating system. Which model is most appropriate?",
+    "options": [
+      "IaaS",
+      "PaaS",
+      "Private cloud",
+      "On-premises"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "PaaS lets the customer focus on the application while the provider manages the platform and OS.",
+    "optionExplanations": [
+      "IaaS normally leaves guest OS patching to the customer.",
+      "PaaS manages the platform and OS.",
+      "Private cloud is a deployment model, not the service model described.",
+      "On-premises does not meet the managed hosting requirement."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "multi",
+    "question": "A company uses its own datacenter for a regulated database and Azure public cloud for its customer-facing web tier. Which statements are true? (Select TWO.)",
+    "options": [
+      "This is a hybrid cloud model",
+      "This is necessarily a private cloud only",
+      "The company combines private infrastructure with public cloud",
+      "All workloads must be in the same region"
+    ],
+    "correct": [
+      0,
+      2
+    ],
+    "explanation": "Hybrid cloud combines private infrastructure and public cloud. The workloads do not have to be in one region.",
+    "optionExplanations": [
+      "Correct: both environments are used together.",
+      "It is not private-only because Azure public cloud is also used.",
+      "Correct: this is the defining hybrid combination.",
+      "Hybrid workloads do not have to be in one region."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A business replaces a large upfront server purchase with monthly charges for Azure compute usage. Which financial model is it moving toward?",
+    "options": [
+      "CapEx",
+      "OpEx",
+      "Depreciation",
+      "Capital lease only"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Cloud consumption commonly shifts spending toward operational expenditure.",
+    "optionExplanations": [
+      "CapEx is upfront investment in long-lived assets.",
+      "OpEx is ongoing operating expenditure.",
+      "Depreciation is an accounting allocation, not the best answer.",
+      "The scenario does not specify a capital lease."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A virtual machine is left running overnight even though no users connect to it. What should the administrator assume?",
+    "options": [
+      "No charges accrue because there is no traffic",
+      "Compute charges may continue while the VM is running",
+      "Azure automatically pauses billing when idle",
+      "Only data transfer is billed"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Idle user traffic does not necessarily stop metered compute charges.",
+    "optionExplanations": [
+      "No traffic does not mean no compute usage.",
+      "Correct: a running VM can continue to incur compute charges.",
+      "Azure does not universally auto-pause VMs based on user inactivity.",
+      "Compute can be billed even with no data transfer."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A workload automatically adds instances during a seasonal traffic spike and removes them afterward. Which cloud characteristic is demonstrated most directly?",
+    "options": [
+      "High availability",
+      "Elasticity",
+      "Reliability",
+      "Data residency"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Elasticity is dynamic provisioning and deprovisioning in response to demand.",
+    "optionExplanations": [
+      "High availability is about remaining accessible.",
+      "Correct: capacity changes dynamically with demand.",
+      "Reliability is dependable operation and recovery.",
+      "Data residency concerns where data is stored."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "An application uses redundant instances across fault-isolated locations so users can continue accessing it if one location fails. Which characteristic is the primary goal?",
+    "options": [
+      "High availability",
+      "CapEx",
+      "Vertical scaling",
+      "Consumption billing"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "High availability reduces downtime through redundancy and failover.",
+    "optionExplanations": [
+      "Correct: redundant components reduce service interruption.",
+      "CapEx is a spending model.",
+      "Vertical scaling increases the capacity of one resource.",
+      "Consumption billing is a pricing approach."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A system consistently performs correctly and can recover from component failures. Which characteristic is being described?",
+    "options": [
+      "Elasticity",
+      "Reliability",
+      "Public cloud",
+      "Scalability"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Reliability concerns dependable operation and recovery from failures.",
+    "optionExplanations": [
+      "Elasticity adjusts capacity dynamically.",
+      "Correct: reliable systems continue to function and recover from faults.",
+      "Public cloud is a deployment model.",
+      "Scalability concerns capacity changes."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "An organization increases the CPU and memory size of one VM to handle higher demand. Which scaling approach is this?",
+    "options": [
+      "Horizontal scale out",
+      "Vertical scale up",
+      "Elastic deallocation",
+      "Geo-replication"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Vertical scaling changes the capacity of an existing resource.",
+    "optionExplanations": [
+      "Horizontal scale out adds instances.",
+      "Correct: the existing VM is resized.",
+      "Deallocation stops compute rather than increasing capacity.",
+      "Geo-replication copies data across regions."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "Which responsibility remains with the customer in all cloud service models?",
+    "options": [
+      "Physical datacenter security",
+      "Hypervisor maintenance",
+      "Data governance and access decisions",
+      "Physical host replacement"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "Customers retain responsibility for their data and decisions about who can access it.",
+    "optionExplanations": [
+      "The provider manages physical datacenter security.",
+      "The provider manages the hypervisor.",
+      "Correct: customers remain responsible for data and access governance.",
+      "The provider replaces physical hosts."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A company needs complete control over its infrastructure and operates a cloud environment dedicated to that organization. Which cloud model is described?",
+    "options": [
+      "Public",
+      "Private",
+      "Hybrid",
+      "Community"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Private cloud is dedicated to a single organization.",
+    "optionExplanations": [
+      "Public cloud is provider-operated and multi-tenant.",
+      "Correct: private cloud is dedicated to one organization.",
+      "Hybrid combines public and private environments.",
+      "Community cloud is not the described choice."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "Which statement best describes a consumption-based model?",
+    "options": [
+      "Pay a fixed amount for all possible future usage",
+      "Pay based on measured resources or services consumed",
+      "Purchase all hardware before use",
+      "Only pay for software licenses"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Consumption pricing charges according to metered usage and service terms.",
+    "optionExplanations": [
+      "A fixed amount regardless of use is not the core consumption model.",
+      "Correct: charges are based on measured consumption.",
+      "Buying hardware upfront is CapEx.",
+      "Licenses may be one cost component but do not define the model."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A business needs the ability to increase capacity to support a growing workload. Which cloud benefit is most relevant?",
+    "options": [
+      "Scalability",
+      "Data classification",
+      "Compliance attestation",
+      "Authentication"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Scalability is the ability to adjust capacity to meet workload demand.",
+    "optionExplanations": [
+      "Correct: scalability addresses increased workload capacity.",
+      "Data classification concerns information governance.",
+      "Compliance attestation is evidence of controls.",
+      "Authentication verifies identity."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "multi",
+    "question": "Which TWO statements about public cloud are correct? (Select TWO.)",
+    "options": [
+      "Cloud infrastructure is operated by a third-party provider",
+      "Each customer must own the physical servers",
+      "Resources are logically isolated between tenants",
+      "Public cloud can only be accessed from one office"
+    ],
+    "correct": [
+      0,
+      2
+    ],
+    "explanation": "Public cloud providers operate shared infrastructure with logical tenant isolation.",
+    "optionExplanations": [
+      "Correct: provider-operated infrastructure is characteristic of public cloud.",
+      "Customers do not need to own the physical servers.",
+      "Correct: tenant data/resources are logically isolated.",
+      "Public cloud can be accessed from many locations subject to access controls."
+    ]
+  },
+  {
+    "domain": "Cloud Concepts",
+    "type": "single",
+    "question": "A company wants to use a managed event-driven execution platform and avoid managing servers. Which cloud concept best matches?",
+    "options": [
+      "Serverless computing",
+      "Private cloud",
+      "CapEx",
+      "Availability Set"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Serverless abstracts server provisioning and management; code runs in response to events or requests.",
+    "optionExplanations": [
+      "Correct: serverless reduces server management responsibility.",
+      "Private cloud describes deployment ownership.",
+      "CapEx describes spending.",
+      "Availability Sets improve VM availability."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A company requires data to remain in a specific geographic jurisdiction. Which Azure design decision is most directly relevant?",
+    "options": [
+      "Choose an Azure region that satisfies residency requirements",
+      "Choose any region because all regions are identical",
+      "Use a resource lock",
+      "Enable autoscaling"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Region selection determines the geographic location in which supported services store/process data, subject to service terms.",
+    "optionExplanations": [
+      "Correct: region choice is central to data residency.",
+      "Regions differ in service availability and geography.",
+      "A lock prevents operations, not data location.",
+      "Autoscaling changes capacity."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A workload must survive a datacenter-level failure within one Azure region. Which capability should be considered?",
+    "options": [
+      "Availability Zones",
+      "Resource groups",
+      "Tags",
+      "Azure Policy"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Availability Zones provide physically separate datacenter groupings within a region.",
+    "optionExplanations": [
+      "Correct: zones isolate datacenter-level failures within a region.",
+      "Resource groups are logical containers.",
+      "Tags are metadata.",
+      "Policy governs resource configuration."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "Which Azure construct is the billing and access boundary that contains resource groups?",
+    "options": [
+      "Availability Zone",
+      "Subscription",
+      "Subnet",
+      "Storage container"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Subscriptions are logical containers associated with billing, quotas, and access boundaries.",
+    "optionExplanations": [
+      "Zones are physical fault-isolation locations.",
+      "Correct: subscriptions contain resource groups and provide billing scope.",
+      "Subnets segment virtual networks.",
+      "Storage containers organize blobs."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A team wants to delete a collection of resources that share one application lifecycle. Which Azure construct is the logical container?",
+    "options": [
+      "Resource group",
+      "Availability Set",
+      "Region pair",
+      "Management lock"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Resource groups logically organize resources that share a lifecycle or management purpose.",
+    "optionExplanations": [
+      "Correct: deleting the group can delete its contained resources.",
+      "Availability Sets group VMs for availability.",
+      "Region pairs are regional relationships.",
+      "A lock is a protection control."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "Which service is best when an application requires control over the guest operating system?",
+    "options": [
+      "Azure App Service",
+      "Azure Functions",
+      "Azure Virtual Machines",
+      "Azure Logic Apps"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "Virtual Machines provide IaaS guest OS control.",
+    "optionExplanations": [
+      "App Service is PaaS.",
+      "Functions is serverless compute.",
+      "Correct: VMs provide guest OS control.",
+      "Logic Apps is workflow integration."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A company needs a managed Kubernetes platform for containerized microservices. Which service should it choose?",
+    "options": [
+      "Azure Container Instances",
+      "Azure Kubernetes Service",
+      "Azure Files",
+      "Azure App Service"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "AKS is Azure's managed Kubernetes service.",
+    "optionExplanations": [
+      "ACI runs containers without Kubernetes orchestration.",
+      "Correct: AKS provides managed Kubernetes.",
+      "Azure Files is file storage.",
+      "App Service hosts web apps and APIs."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A team wants to run a short-lived container without provisioning a Kubernetes cluster. Which service is most appropriate?",
+    "options": [
+      "AKS",
+      "ACI",
+      "VM Scale Sets",
+      "Azure Virtual Desktop"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "ACI runs containers without requiring cluster management.",
+    "optionExplanations": [
+      "AKS is Kubernetes orchestration.",
+      "Correct: ACI runs containers without a cluster.",
+      "VM Scale Sets manage VM fleets.",
+      "AVD delivers virtual desktops."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A web API must run on a managed platform without the team patching the underlying OS. Which service fits?",
+    "options": [
+      "Azure App Service",
+      "Azure Virtual Machines",
+      "Availability Sets",
+      "Azure Disk Storage"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "App Service is managed PaaS hosting for web applications and APIs.",
+    "optionExplanations": [
+      "Correct: App Service abstracts the hosting OS/platform.",
+      "VMs require guest OS management.",
+      "Availability Sets group VMs.",
+      "Disks provide block storage."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A function must execute when a message arrives in a queue. Which Azure compute service is designed for event-driven execution?",
+    "options": [
+      "Azure Functions",
+      "Azure Virtual Desktop",
+      "Azure DNS",
+      "Azure Load Balancer"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Azure Functions supports triggers such as queues, HTTP requests, and timers.",
+    "optionExplanations": [
+      "Correct: Functions is event-driven serverless compute.",
+      "AVD provides desktops.",
+      "DNS resolves names.",
+      "Load Balancer distributes traffic."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A company needs private connectivity between two VNets over the Microsoft backbone. Which feature should it configure?",
+    "options": [
+      "VNet peering",
+      "Public IP address",
+      "Azure DNS",
+      "NSG"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "VNet peering connects VNets using private IP connectivity over Microsoft's backbone.",
+    "optionExplanations": [
+      "Correct: VNet peering provides private VNet-to-VNet connectivity.",
+      "Public IPs expose public endpoints.",
+      "DNS resolves names.",
+      "NSGs filter traffic."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A branch office needs an encrypted tunnel to Azure over the public internet. Which service should be used?",
+    "options": [
+      "ExpressRoute",
+      "VPN Gateway",
+      "Application Gateway",
+      "Azure Private DNS"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "VPN Gateway provides encrypted VPN connectivity over the internet.",
+    "optionExplanations": [
+      "ExpressRoute provides private provider connectivity, not an internet VPN tunnel.",
+      "Correct: VPN Gateway establishes VPN tunnels over the internet.",
+      "Application Gateway is a Layer 7 web load balancer.",
+      "Private DNS resolves internal names."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "An enterprise requires a private dedicated connectivity path to Microsoft cloud services through a connectivity provider. Which service fits?",
+    "options": [
+      "VPN Gateway",
+      "ExpressRoute",
+      "VNet peering",
+      "Azure DNS"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "ExpressRoute provides private connectivity that does not traverse the public internet.",
+    "optionExplanations": [
+      "VPN Gateway uses the public internet.",
+      "Correct: ExpressRoute is private provider connectivity.",
+      "VNet peering connects VNets within Azure.",
+      "DNS is name resolution."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A web application requires URL path-based routing and integrated web application firewall capabilities. Which service is most appropriate?",
+    "options": [
+      "Azure Load Balancer",
+      "Application Gateway",
+      "VPN Gateway",
+      "NSG"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Application Gateway provides Layer 7 HTTP routing and WAF integration.",
+    "optionExplanations": [
+      "Load Balancer is Layer 4 TCP/UDP.",
+      "Correct: Application Gateway supports Layer 7 routing and WAF.",
+      "VPN Gateway provides VPN connectivity.",
+      "NSGs filter network traffic."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "Which service stores unstructured objects such as images, logs, and backups?",
+    "options": [
+      "Azure Files",
+      "Blob Storage",
+      "Managed Disks",
+      "Queue Storage"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Blob Storage is Azure object storage for unstructured data.",
+    "optionExplanations": [
+      "Azure Files provides file shares.",
+      "Correct: Blob Storage stores objects.",
+      "Managed Disks provide VM block storage.",
+      "Queue Storage stores messages."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "Data is rarely accessed, can remain offline, and can tolerate hours before retrieval. Which Blob access tier is appropriate?",
+    "options": [
+      "Hot",
+      "Cool",
+      "Cold",
+      "Archive"
+    ],
+    "correct": [
+      3
+    ],
+    "explanation": "Archive is offline and requires rehydration before reading.",
+    "optionExplanations": [
+      "Hot is for frequent access.",
+      "Cool is infrequent online access.",
+      "Cold is rarely accessed online storage.",
+      "Correct: Archive is offline and requires rehydration."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A legacy application requires a shared SMB file share mounted by multiple servers. Which storage service should be selected?",
+    "options": [
+      "Blob Storage",
+      "Azure Files",
+      "Azure Queue Storage",
+      "Azure Table Storage"
+    ],    "correct": [
+      1
+    ],
+    "explanation": "Azure Files provides managed SMB file shares.",
+    "optionExplanations": [
+      "Blob is object storage.",
+      "Correct: Azure Files provides file-share semantics.",
+      "Queue Storage stores messages.",
+      "Table Storage is a NoSQL key/attribute store."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A company needs persistent block storage for an Azure VM's operating system disk. Which service should it use?",
+    "options": [
+      "Azure Managed Disks",
+      "Azure Files",
+      "Azure Queue Storage",
+      "Azure DNS"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Managed Disks provide persistent block storage for VMs.",
+    "optionExplanations": [
+      "Correct: Managed Disks are VM block volumes.",
+      "Azure Files is a file share.",
+      "Queue Storage stores messages.",
+      "DNS resolves names."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "Which storage redundancy option replicates synchronously across availability zones in the primary region and asynchronously to a secondary region?",
+    "options": [
+      "LRS",
+      "ZRS",
+      "GRS",
+      "GZRS"
+    ],
+    "correct": [
+      3
+    ],
+    "explanation": "GZRS combines zone redundancy in the primary region with geo-replication.",
+    "optionExplanations": [
+      "LRS keeps copies in one location.",
+      "ZRS spans zones but does not itself add geo-replication.",
+      "GRS uses LRS in the primary and async geo-replication.",
+      "Correct: GZRS combines ZRS and geo-replication."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "A company wants to query globally distributed NoSQL data with configurable consistency levels. Which service fits?",
+    "options": [
+      "Azure SQL Database",
+      "Azure Cosmos DB",
+      "Azure Files",
+      "Azure Monitor"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Cosmos DB is globally distributed NoSQL with configurable consistency.",
+    "optionExplanations": [
+      "Azure SQL is relational.",
+      "Correct: Cosmos DB supports global distribution and consistency choices.",
+      "Azure Files is file storage.",
+      "Azure Monitor is observability."
+    ]
+  },
+  {
+    "domain": "Architecture & Services",
+    "type": "single",
+    "question": "An application requires a managed relational database with T-SQL and transactions. Which service is appropriate?",
+    "options": [
+      "Azure Cosmos DB",
+      "Azure SQL Database",
+      "Azure Table Storage",
+      "Blob Storage"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Azure SQL Database is managed relational PaaS based on SQL Server.",
+    "optionExplanations": [
+      "Cosmos DB is NoSQL.",
+      "Correct: Azure SQL Database provides relational SQL capabilities.",
+      "Table Storage is NoSQL key/attribute storage.",
+      "Blob is object storage."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A team is designing a new Azure solution and needs to estimate the expected monthly Azure service charges before deployment. Which tool should it use?",
+    "options": [
+      "TCO Calculator",
+      "Azure Pricing Calculator",
+      "Azure Advisor",
+      "Cost alerts"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Pricing Calculator estimates the cost of a proposed Azure architecture.",
+    "optionExplanations": [
+      "TCO compares on-premises costs with Azure.",
+      "Correct: Pricing Calculator estimates Azure service costs.",
+      "Advisor recommends optimizations for deployed resources.",
+      "Cost alerts monitor budgets."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A company wants to compare its current datacenter costs with the estimated cost of migrating to Azure. Which tool is designed for this comparison?",
+    "options": [
+      "Pricing Calculator",
+      "TCO Calculator",
+      "Application Insights",
+      "Azure Policy"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "TCO Calculator compares on-premises total costs with Azure costs.",
+    "optionExplanations": [
+      "Pricing Calculator estimates Azure service pricing only.",
+      "Correct: TCO supports on-premises versus Azure cost comparison.",
+      "Application Insights monitors apps.",
+      "Policy governs resource configuration."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A finance department wants to allocate Azure spending to teams based on metadata attached to resources. Which feature should it use?",
+    "options": [
+      "Resource locks",
+      "Tags",
+      "Availability Zones",
+      "NSGs"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Tags provide metadata such as owner, application, and cost center for cost organization.",
+    "optionExplanations": [
+      "Locks prevent operations.",
+      "Correct: tags enable metadata-based organization and reporting.",
+      "Zones provide fault isolation.",
+      "NSGs filter network traffic."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "An administrator wants to restrict who can create or modify resources. Which service controls permissions to perform actions?",
+    "options": [
+      "Azure Policy",
+      "Azure RBAC",
+      "Azure Advisor",
+      "Purview"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "RBAC controls who can perform which actions at a scope.",
+    "optionExplanations": [
+      "Policy governs resource configuration/compliance.",
+      "Correct: RBAC manages authorization.",
+      "Advisor recommends improvements.",
+      "Purview governs data."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A company must ensure that only approved VM SKUs and Azure regions can be deployed. Which service should enforce this?",
+    "options": [
+      "Azure RBAC",
+      "Azure Policy",
+      "Resource Health",
+      "Application Insights"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Azure Policy evaluates resource properties and can deny noncompliant deployments.",
+    "optionExplanations": [
+      "RBAC controls who can perform actions, not allowed configuration values.",
+      "Correct: Policy can enforce allowed locations and SKUs.",
+      "Resource Health checks an individual resource.",
+      "Application Insights monitors applications."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "An Owner must be able to update a resource but must not be able to delete it accidentally. Which resource lock should be applied?",
+    "options": [
+      "ReadOnly",
+      "CanNotDelete",
+      "No lock",
+      "AuditIfNotExists"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "CanNotDelete blocks deletion while allowing updates.",
+    "optionExplanations": [
+      "ReadOnly also blocks updates.",
+      "Correct: CanNotDelete permits modification but blocks deletion.",
+      "No lock offers no protection.",
+      "AuditIfNotExists is a Policy effect, not a resource lock."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A data governance team needs to discover, classify, and understand lineage of sensitive data. Which service fits?",
+    "options": [
+      "Azure Policy",
+      "Microsoft Purview",
+      "Azure Advisor",
+      "Azure Arc"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Purview supports data discovery, classification, cataloging, lineage, and governance.",
+    "optionExplanations": [
+      "Policy governs resource configuration.",
+      "Correct: Purview is the data governance solution.",
+      "Advisor provides resource recommendations.",
+      "Arc extends management to hybrid resources."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "Where can a customer find Microsoft's audit reports, certifications, and compliance documentation?",
+    "options": [
+      "Service Trust Portal",
+      "Azure Pricing Calculator",
+      "Azure Monitor",
+      "Azure Cloud Shell"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "The Service Trust Portal provides Microsoft's compliance and audit documentation.",
+    "optionExplanations": [
+      "Correct: Service Trust Portal is the compliance evidence repository.",
+      "Pricing Calculator estimates service costs.",
+      "Monitor collects telemetry.",
+      "Cloud Shell is a browser-based terminal."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A team wants concise declarative syntax that compiles to ARM JSON templates. Which language should it use?",
+    "options": [
+      "KQL",
+      "Bicep",
+      "PowerShell",
+      "SQL"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Bicep is a domain-specific IaC language that compiles to ARM templates.",
+    "optionExplanations": [
+      "KQL queries logs.",
+      "Correct: Bicep compiles to ARM JSON.",
+      "PowerShell is a shell/scripting language.",
+      "SQL queries relational data."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A company wants to apply Azure governance and management to supported servers running in its own datacenter and another cloud. Which service should it use?",
+    "options": [
+      "Azure Migrate",
+      "Azure Arc",
+      "Azure Data Box",
+      "Azure DNS"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Azure Arc extends Azure management to supported hybrid and multicloud resources.",
+    "optionExplanations": [
+      "Migrate helps assess and move workloads.",
+      "Correct: Arc extends management and governance beyond Azure.",
+      "Data Box is offline data transfer.",
+      "DNS resolves names."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A team needs to collect metrics and logs from Azure resources and configure alerts. Which service should it use?",
+    "options": [
+      "Microsoft Purview",
+      "Azure Monitor",
+      "Azure Policy",
+      "Azure RBAC"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Azure Monitor collects and analyzes telemetry and supports alerts.",
+    "optionExplanations": [
+      "Purview governs data.",
+      "Correct: Monitor provides metrics, logs, and alerts.",
+      "Policy governs configuration.",
+      "RBAC controls permissions."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A developer needs request rates, dependency failures, exceptions, and response-time telemetry for an application. Which tool should be used?",
+    "options": [
+      "Application Insights",
+      "Azure Advisor",
+      "Service Trust Portal",
+      "Azure Policy"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "Application Insights provides application performance monitoring and telemetry.",
+    "optionExplanations": [
+      "Correct: Application Insights is for application telemetry/APM.",
+      "Advisor gives recommendations.",
+      "Service Trust Portal provides compliance documentation.",
+      "Policy governs resource configuration."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A team wants recommendations to right-size underutilized resources and improve reliability and security. Which service should it consult?",
+    "options": [
+      "Azure Service Health",
+      "Azure Advisor",
+      "Azure DNS",
+      "Azure Files"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Azure Advisor provides personalized best-practice recommendations.",
+    "optionExplanations": [
+      "Service Health reports incidents and maintenance.",
+      "Correct: Advisor recommends improvements across cost, reliability, security, and performance.",
+      "DNS resolves names.",
+      "Files is storage."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "single",
+    "question": "A company wants notifications about Azure incidents and planned maintenance affecting its subscriptions and regions. Which service should it use?",
+    "options": [
+      "Azure Advisor",
+      "Azure Service Health",
+      "Application Insights",
+      "Resource locks"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Service Health provides personalized information about service issues, planned maintenance, and advisories.",
+    "optionExplanations": [
+      "Advisor gives recommendations.",
+      "Correct: Service Health reports Azure service events relevant to subscriptions/regions.",
+      "Application Insights monitors application telemetry.",
+      "Locks protect resources from operations."
+    ]
+  },
+  {
+    "domain": "Management & Governance",
+    "type": "yesno",
+    "question": "For each statement, select Yes if it is true; otherwise select No. Statement 1: Azure Policy can deny a resource deployment that violates an allowed-locations rule. Statement 2: Azure RBAC is the primary tool for classifying sensitive data and tracking data lineage.",
+    "options": [
+      "Yes / Yes",
+      "Yes / No",
+      "No / Yes",
+      "No / No"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "Policy can deny noncompliant deployments. RBAC manages permissions; Purview is the data discovery/classification/lineage tool.",
+    "optionExplanations": [
+      "Policy statement is true, but RBAC statement is false.",
+      "Correct: Policy can deny; RBAC does not classify data or track lineage.",
+      "Policy can deny, so the first statement is not false.",
+      "Both statements are not false; only the second is false."
+    ]
+  }
+];
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const link = document.querySelector('[data-tab="exam"]');
+    const pane = document.getElementById("placeholderView");
+    if (!link || !pane) return;
+    link.disabled = false;
+    link.removeAttribute("title");
+
+    let answers = {};
+    let current = 0;
+    let secondsLeft = 45 * 60;
+    let timerId = null;
+    let started = false;
+    let submitted = false;
+
+    const domainOrder = ["Cloud Concepts", "Architecture & Services", "Management & Governance"];
+    const letters = ["A","B","C","D","E","F"];
+
+    function formatTime(s) {
+      const m = Math.floor(s / 60), sec = s % 60;
+      return String(m).padStart(2,"0") + ":" + String(sec).padStart(2,"0");
+    }
+    function selectedFor(qi) {
+      return answers[qi] || [];
+    }
+    function renderExam() {
+      const q = examQuestions[current];
+      const selected = selectedFor(current);
+      const isMulti = q.type === "multi" || q.type === "yesno";
+      const promptType = q.type === "multi" ? "SELECT ALL THAT APPLY" : q.type === "yesno" ? "YES / NO STATEMENT SERIES" : "SINGLE RESPONSE";
+      pane.innerHTML = `
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div><div class="eyebrow">Domain 04 / Timed assessment</div><h1 class="mt-2 text-3xl font-black tracking-tight text-white">AZ-900 Mock Exam</h1><p class="mt-2 text-sm text-slate-400">50 original practice questions • 45 minutes • Scenario-based</p></div>
+          <div class="pill rounded-xl px-4 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Time remaining</div><div id="examTimer" class="mt-1 font-mono text-2xl font-black text-amber-300">${formatTime(secondsLeft)}</div></div>
+        </div>
+        <div class="mb-5 grid gap-3 sm:grid-cols-3">
+          <div class="glass rounded-xl p-3"><div class="text-xs text-slate-400">Question</div><div class="mt-1 text-xl font-black text-white">${current+1} <span class="text-sm font-normal text-slate-500">/ 50</span></div></div>
+          <div class="glass rounded-xl p-3"><div class="text-xs text-slate-400">Answered</div><div class="mt-1 text-xl font-black text-emerald-300">${Object.keys(answers).length} / 50</div></div>
+          <div class="glass rounded-xl p-3"><div class="text-xs text-slate-400">Question format</div><div class="mt-1 text-sm font-bold text-sky-300">${promptType}</div></div>
+        </div>
+        <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+          <section class="topic-card rounded-2xl p-5 md:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="eyebrow">${q.domain}</span><span class="pill rounded-full px-3 py-1 text-[10px] text-slate-400">${promptType}</span></div>
+            <h2 class="mt-4 text-lg font-bold leading-8 text-white">${q.question}</h2>
+            <p class="mt-2 text-xs text-slate-500">${q.type==="multi" ? "Select every correct option." : q.type==="yesno" ? "Choose the combined response that correctly evaluates both statements." : "Select one answer."}</p>
+            <div class="mt-5 space-y-3">
+              ${q.options.map((o,i)=>`<button data-answer="${i}" class="answer-btn flex w-full items-start gap-3 rounded-xl p-4 text-left ${selected.includes(i)?"correct":""}">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-600 text-xs font-bold text-slate-300">${letters[i]}</span>
+                <span class="pt-0.5 text-sm leading-6 text-slate-200">${o}</span>
+                <span class="ml-auto pt-1 text-slate-500">${selected.includes(i)?"✓":""}</span>
+              </button>`).join("")}
+            </div>
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <button id="prevQuestion" class="rounded-xl border border-slate-700 px-4 py-2.5 text-sm text-slate-300 disabled:opacity-30" ${current===0?"disabled":""}>← Previous</button>
+              <div class="flex gap-2"><button id="clearAnswer" class="rounded-xl border border-slate-700 px-4 py-2.5 text-sm text-slate-300">Clear</button><button id="nextQuestion" class="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-400">${current===49?"Review exam":"Next →"}</button></div>
+            </div>
+          </section>
+          <aside class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">Question navigator</h3><span class="text-xs text-slate-500">${Object.keys(answers).length}/50</span></div>
+            <div class="mt-3 grid grid-cols-5 gap-2">${examQuestions.map((_,i)=>`<button data-jump="${i}" class="h-9 rounded-lg border text-xs font-bold ${i===current?"border-sky-400 bg-sky-400/15 text-sky-200":answers[i]?"border-emerald-500/40 bg-emerald-500/10 text-emerald-200":"border-slate-700 bg-slate-900/50 text-slate-400"}">${i+1}</button>`).join("")}</div>
+            <div class="mt-4 space-y-2 text-[11px] text-slate-500"><div> <span class="text-sky-300">■</span> Current question</div><div><span class="text-emerald-300">■</span> Answered</div><div><span class="text-slate-500">■</span> Unanswered</div></div>
+            <div class="mt-5 border-t border-slate-700 pt-4"><p class="text-xs leading-5 text-slate-400">You can move between questions. Multi-select items require all correct selections for full credit in this practice simulator.</p><button id="submitExam" class="mt-4 w-full rounded-xl bg-emerald-500 px-4 py-3 text-sm font-extrabold text-slate-950 hover:bg-emerald-400">Submit exam</button></div>
+          </aside>
+        </div>`;
+      pane.querySelectorAll("[data-answer]").forEach(b=>b.addEventListener("click",()=>{
+        const idx=Number(b.dataset.answer);
+        let now=selectedFor(current).slice();
+        if(q.type==="multi") now=now.includes(idx)?now.filter(x=>x!==idx):[...now,idx];
+        else now=[idx];
+        if(now.length) answers[current]=now; else delete answers[current];
+        renderExam();
+      }));
+      pane.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{current=Number(b.dataset.jump);renderExam();}));
+      document.getElementById("prevQuestion").addEventListener("click",()=>{current--;renderExam();});
+      document.getElementById("nextQuestion").addEventListener("click",()=>{if(current===49){showReview();}else{current++;renderExam();}});
+      document.getElementById("clearAnswer").addEventListener("click",()=>{delete answers[current];renderExam();});
+      document.getElementById("submitExam").addEventListener("click",showReview);
+      updateTimerDisplay();
+    }
+    function updateTimerDisplay() {
+      const el=document.getElementById("examTimer");
+      if(el) { el.textContent=formatTime(secondsLeft); el.classList.toggle("text-rose-300",secondsLeft<=300); }
+    }
+    function startTimer() {
+      if(timerId) clearInterval(timerId);
+      timerId=setInterval(()=>{
+        secondsLeft--;
+        updateTimerDisplay();
+        if(secondsLeft<=0){clearInterval(timerId);timerId=null;finishExam(true);}
+      },1000);
+    }
+    function showReview() {
+      if(submitted) return;
+      pane.innerHTML=`
+        <div class="mx-auto max-w-3xl">
+          <div class="eyebrow">Submission checkpoint</div><h1 class="mt-2 text-3xl font-black text-white">Review your answers</h1>
+          <p class="mt-2 text-sm leading-6 text-slate-400">You have answered ${Object.keys(answers).length} of 50 questions. Unanswered questions count as incorrect. You can return to any question before final submission.</p>
+          <div class="mt-6 grid grid-cols-5 gap-2">${examQuestions.map((_,i)=>`<button data-review="${i}" class="rounded-lg border px-2 py-3 text-xs ${answers[i]?"border-emerald-500/40 bg-emerald-500/10 text-emerald-200":"border-rose-500/30 bg-rose-500/10 text-rose-200"}">${i+1}: ${answers[i]?"Answered":"Blank"}</button>`).join("")}</div>
+          <div class="mt-6 flex flex-wrap gap-3"><button id="backExam" class="rounded-xl border border-slate-700 px-5 py-3 text-sm text-slate-300">Return to exam</button><button id="confirmSubmit" class="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-slate-950">Confirm final submission</button></div>
+        </div>`;
+      pane.querySelectorAll("[data-review]").forEach(b=>b.addEventListener("click",()=>{current=Number(b.dataset.review);renderExam();}));
+      document.getElementById("backExam").addEventListener("click",renderExam);
+      document.getElementById("confirmSubmit").addEventListener("click",()=>finishExam(false));
+    }
+    function finishExam(timeExpired) {
+      if(submitted) return;
+      submitted=true;
+      if(timerId){clearInterval(timerId);timerId=null;}
+      const results=examQuestions.map((q,i)=>{
+        const chosen=(answers[i]||[]).slice().sort((a,b)=>a-b);
+        const expected=q.correct.slice().sort((a,b)=>a-b);
+        const correct=chosen.length===expected.length && chosen.every((v,j)=>v===expected[j]);
+        return {...q,index:i,chosen,isCorrect:correct};
+      });
+      const raw=results.filter(r=>r.isCorrect).length;
+      const scaled=Math.round(raw/50*1000);
+      const passed=scaled>=700;
+      const byDomain=domainOrder.map(domain=>{
+        const items=results.filter(r=>r.domain===domain);
+        const score=items.filter(r=>r.isCorrect).length;
+        return {domain,total:items.length,score,pct:Math.round(score/items.length*100)};
+      });
+      const domainRows=byDomain.map(d=>`<div class="rounded-xl border border-slate-700 bg-slate-900/50 p-4"><div class="flex justify-between gap-2"><span class="text-sm font-semibold text-slate-200">${d.domain}</span><strong class="text-sm text-white">${d.score}/${d.total} • ${d.pct}%</strong></div><div class="mt-2 progress-track"><div class="progress-fill" style="width:${d.pct}%"></div></div></div>`).join("");
+      const review=results.map(r=>`
+        <article class="topic-card rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2"><span class="eyebrow">Q${r.index+1} • ${r.domain}</span><span class="text-xs font-bold ${r.isCorrect?"text-emerald-300":"text-rose-300"}">${r.isCorrect?"CORRECT":"INCORRECT"}</span></div>
+          <h3 class="mt-2 text-sm font-bold leading-6 text-white">${r.question}</h3>
+          <div class="mt-3 space-y-2">${r.options.map((o,i)=>`<div class="rounded-lg border p-3 text-xs leading-5 ${r.correct.includes(i)?"border-emerald-500/30 bg-emerald-500/10":"border-slate-700 bg-slate-900/40"}">
+            <div class="font-semibold text-slate-200">${letters[i]}. ${o} ${r.correct.includes(i)?"✓ CORRECT ANSWER":""} ${r.chosen.includes(i) && !r.correct.includes(i)?"• YOUR SELECTION":""}</div>
+            <div class="mt-1 text-slate-400">${r.optionExplanations[i]}</div></div>`).join("")}</div>
+          <p class="mt-3 rounded-lg bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100"><strong>Why:</strong> ${r.explanation}</p>
+        </article>`).join("");
+      pane.innerHTML=`
+        <div class="mb-7"><div class="eyebrow">Assessment complete ${timeExpired?"• Time expired":""}</div><h1 class="mt-2 text-3xl font-black text-white">Your AZ-900 results</h1><p class="mt-2 text-sm text-slate-400">This is a practice score, not an official Microsoft scaled score.</p></div>
+        <div class="grid gap-4 md:grid-cols-[1fr_2fr]">
+          <div class="glass rounded-2xl p-6 text-center"><div class="text-xs font-bold uppercase tracking-widest text-slate-500">Practice score</div><div class="mt-3 text-5xl font-black ${passed?"text-emerald-300":"text-rose-300"}">${scaled}</div><div class="mt-1 text-xs text-slate-400">/ 1000 simulated</div><div class="mt-4 inline-flex rounded-full px-4 py-2 text-sm font-bold ${passed?"bg-emerald-400/10 text-emerald-300":"bg-rose-400/10 text-rose-300"}">${passed?"PASS • 700+":"NOT YET • BELOW 700"}</div><p class="mt-4 text-sm text-slate-300">${raw}/50 correct (${Math.round(raw/50*100)}% raw accuracy)</p><p class="mt-2 text-xs leading-5 text-slate-500">Microsoft uses scaled scoring; a 700 score is not necessarily 70% of raw points. This simulator's linear conversion is only an approximation.</p></div>
+          <div class="glass rounded-2xl p-5"><h2 class="font-bold text-white">Domain breakdown</h2><div class="mt-4 space-y-3">${domainRows}</div><div class="mt-4 text-xs leading-5 text-slate-500">Practice allocation: 15 Cloud Concepts, 20 Architecture &amp; Services, 15 Management &amp; Governance. This is a representative distribution, not Microsoft's live exam blueprint.</div></div>
+        </div>
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-3"><h2 class="text-xl font-black text-white">Answer review &amp; explanations</h2><button id="retakeExam" class="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-white">Retake mock exam</button></div>
+        <div class="mt-4 space-y-4">${review}</div>`;
+      document.getElementById("retakeExam").addEventListener("click",()=>{answers={};current=0;secondsLeft=2700;started=true;submitted=false;renderExam();startTimer();});
+    }
+    function showStart() {
+      pane.innerHTML=`
+        <div class="mx-auto max-w-3xl">
+          <div class="eyebrow">Domain 04 / Full-length practice</div><h1 class="mt-2 text-3xl font-black tracking-tight text-white md:text-4xl">50-Question Exam Simulator</h1>
+          <p class="mt-3 text-sm leading-7 text-slate-400">A timed, original practice assessment covering all three AZ-900 domains. Includes scenario questions, multi-select, and combined Yes/No statement-series items. This is not copied from or endorsed by Pearson VUE or Microsoft.</p>
+          <div class="mt-6 grid gap-3 sm:grid-cols-3">
+            <div class="glass rounded-xl p-4"><div class="text-xs text-slate-400">Questions</div><div class="mt-1 text-2xl font-black text-white">50</div></div>
+            <div class="glass rounded-xl p-4"><div class="text-xs text-slate-400">Time limit</div><div class="mt-1 text-2xl font-black text-amber-300">45 min</div></div>
+            <div class="glass rounded-xl p-4"><div class="text-xs text-slate-400">Practice target</div><div class="mt-1 text-2xl font-black text-emerald-300">700 / 1000</div></div>
+          </div>
+          <div class="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/[.05] p-4"><div class="font-bold text-amber-100">Scoring note</div><p class="mt-1 text-sm leading-6 text-slate-300">Microsoft reports a scaled score from 1–1,000, and 700 is the passing score. A scaled score is not necessarily equal to 70% raw accuracy. This practice tool linearly maps 50 equally weighted questions to 1,000 solely to provide a study indicator.</p></div>
+          <div class="mt-6 rounded-xl border border-slate-700 bg-slate-900/40 p-4"><h2 class="font-bold text-white">Exam controls</h2><ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-400"><li>Timer starts when you begin and submits automatically at zero.</li><li>You can navigate between questions and change answers.</li><li>Multi-select questions require the exact set of correct options for credit.</li><li>Unanswered questions are scored as incorrect.</li><li>Detailed explanations show why each option is correct or incorrect.</li></ul></div>
+          <button id="startExam" class="mt-6 w-full rounded-xl bg-sky-500 px-5 py-4 text-base font-extrabold text-white hover:bg-sky-400">Start 45-minute mock exam →</button>
+        </div>`;
+      document.getElementById("startExam").addEventListener("click",()=>{answers={};current=0;secondsLeft=2700;started=true;submitted=false;renderExam();startTimer();});
+    }
+
+    link.addEventListener("click",showStart);
+  });
+})();
+</script>
+
+        <button class="sidebar-link focus-ring flex w-full items-start gap-3 rounded-xl p-3 text-left" data-tab="exam">
+          <span class="mt-0.5 text-lg">◎</span><span><span class="block text-sm font-bold">4. 50-Question Simulator</span><span class="mt-1 block text-xs text-slate-500">Timed assessment • 45 minutes</span></span>
+        </button>
+      </nav>
+      <div class="mt-7 rounded-xl border border-slate-800 bg-slate-900/40 p-3">
+        <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Current module</span><span class="text-[10px] text-sky-300">01 / 04</span></div>
+        <div class="mt-2 progress-track"><div id="moduleProgress" class="progress-fill"></div></div>
+        <p id="moduleProgressText" class="mt-2 text-[11px] text-slate-500">0 of 5 checks completed</p>
+      </div>
+    </aside>
+
+    <main id="main" class="min-w-0 p-4 md:p-7 xl:p-9">
+      <section id="cloudView">
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div class="eyebrow">Domain 01 / Fundamentals</div>
+            <h1 class="mt-2 text-3xl font-black tracking-tight text-white md:text-4xl">Cloud Concepts</h1>
+            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Understand the economics, deployment models, responsibility boundaries, and workload characteristics behind Microsoft Azure.</p>
+          </div>
+          <div class="pill rounded-xl px-4 py-3">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Exam domain weight</div>
+            <div class="mt-1 text-xl font-black text-sky-300">25–30%</div>
+          </div>
+        </div>
+
+        <div class="mb-6 grid gap-3 sm:grid-cols-3">
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Concepts in this module</div><div class="mt-1 text-2xl font-black text-white">05</div><div class="mt-1 text-[11px] text-slate-500">Five foundational learning cards</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Quick-check reward</div><div class="mt-1 text-2xl font-black text-emerald-300">+50 XP</div><div class="mt-1 text-[11px] text-slate-500">First correct attempt per concept</div></div>
+          <div class="glass rounded-2xl p-4"><div class="text-xs text-slate-400">Recommended method</div><div class="mt-1 text-lg font-bold text-white">Recall → Explain</div><div class="mt-1 text-[11px] text-slate-500">Answer before revealing the explanation</div></div>
+        </div>
+
+        <div id="topicContainer" class="space-y-5"></div>
+        <div class="mt-7 rounded-2xl border border-amber-400/20 bg-amber-400/[.05] p-4 md:p-5">
+          <div class="flex gap-3">
+            <div class="text-xl text-amber-300">⚑</div>
+            <div><h2 class="font-bold text-amber-100">Exam precision note</h2><p class="mt-1 text-sm leading-6 text-slate-300">AZ-900 tests recognition of Azure concepts and service characteristics, not deep implementation. Learn the exact distinction in each pair: <strong>scalability vs. elasticity</strong>, <strong>high availability vs. reliability</strong>, and <strong>customer vs. Microsoft responsibility</strong>.</p></div>
+          </div>
+        </div>
+      </section>
+      <section id="placeholderView" class="hidden">
+        <div class="glass rounded-2xl p-8 text-center">
+          <div class="text-4xl">◈</div><h2 id="placeholderTitle" class="mt-4 text-2xl font-black">Module reserved</h2>
+          <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-400">This application shell and state engine are ready. Paste the next module content into the clearly marked insertion point while preserving the shared IDs and functions.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    /*
+      AZURE COMMAND CENTER — state engine
+      - XP is awarded once for each concept's first correct answer.
+      - Readiness is a learning-progress indicator, not an official Microsoft score prediction.
+      - State is persisted locally in the browser.
+      - Future tabs can reuse awardXP(), updateDashboard(), and state.
+    */
+    const state = {
+      xp: Number(localStorage.getItem("az900_xp") || 0),
+      completed: JSON.parse(localStorage.getItem("az900_completed") || "[]"),
+      streak: Number(localStorage.getItem("az900_streak") || 0),
+      attempts: JSON.parse(localStorage.getItem("az900_attempts") || "{}")
+    };
+
+    const topics = [
+      {
+        id: "responsibility",
+        title: "Shared Responsibility Model",
+        subtitle: "Who secures what in IaaS, PaaS, and SaaS?",
+        analogy: "Think of renting a place to live. With IaaS, you rent an empty apartment: the landlord maintains the building, but you furnish and manage much of the inside. With PaaS, you rent a serviced apartment: the provider maintains more of the environment. With SaaS, you stay in a managed hotel: you mainly use the service and manage your data, access, and configuration.",
+        facts: [
+          "<strong>Shared responsibility</strong> means security and compliance responsibilities are divided between the cloud provider and the customer; the division changes with the service model.",
+          "<strong>IaaS (Infrastructure as a Service):</strong> the customer manages the operating system, applications, identities/access configuration, and data; the provider manages the physical datacenter, physical hosts, and foundational networking. The customer has the greatest control and responsibility of these three models.",
+          "<strong>PaaS (Platform as a Service):</strong> the provider manages infrastructure and the operating system/runtime platform; the customer focuses on applications, data, identities, and access/configuration.",
+          "<strong>SaaS (Software as a Service):</strong> the provider operates the application and underlying platform; the customer still owns responsibilities such as data, user access, endpoint security, and appropriate configuration.",
+          "The customer always retains responsibility for its <strong>data</strong> and for managing who can access it. Exact responsibility boundaries vary by service and contract."
+        ],
+        interview: "The shared responsibility model allocates security and operational duties between the cloud provider and the customer, and the boundary moves as we go from IaaS to PaaS to SaaS. In IaaS we manage the guest OS and workloads, in PaaS we manage the application and data, and in SaaS we primarily govern data, identities, endpoints, and service configuration.",
+        question: "In a typical Azure IaaS virtual machine deployment, who is responsible for patching the guest operating system?",
+        options: ["Microsoft, because the VM runs in Azure", "The customer, because the guest OS is customer-managed", "The internet service provider", "The hardware manufacturer"],
+        correct: 1,
+        explanation: "Correct: in IaaS, Microsoft manages the physical datacenter and host infrastructure, while the customer manages the guest operating system, including its patching. Do not confuse host maintenance with guest OS maintenance."
+      },
+      {
+        id: "cloud-models",
+        title: "Cloud Models: Public, Private, Hybrid",
+        subtitle: "Where does the cloud environment run, and who can use it?",
+        analogy: "A public cloud is like a large co-working building: many organizations use the same provider's facilities, with logical separation. A private cloud is like a dedicated office building for one organization. A hybrid cloud is like operating your own office while also using co-working space and connecting the two.",
+        facts: [
+          "<strong>Public cloud:</strong> cloud services are delivered over the internet by a third-party cloud provider. Infrastructure is shared across customers, while tenant resources and data are logically isolated. Examples include Microsoft Azure public cloud services.",
+          "<strong>Private cloud:</strong> cloud environment dedicated to a single organization. It can be hosted in the organization's datacenter or by a third party; it is not automatically on-premises.",
+          "<strong>Hybrid cloud:</strong> combines public cloud and private infrastructure, connected so data and applications can move or operate across the environments.",
+          "Public cloud commonly offers rapid provisioning and provider-operated infrastructure. Private cloud can provide greater organizational control, but the organization or its provider must operate the dedicated environment.",
+          "A hybrid approach can support scenarios such as keeping selected workloads or data in a private environment while using public-cloud capacity and services."
+        ],
+        interview: "A public cloud is a provider-operated, multi-tenant environment; a private cloud is dedicated to one organization; and a hybrid cloud integrates public-cloud services with private infrastructure. The deployment choice is driven by requirements such as control, regulatory constraints, latency, existing investments, and the need to scale."
+        ,
+        question: "A company connects its on-premises private environment to Azure and runs workloads across both. Which cloud model is this?",
+        options: ["Public cloud", "Private cloud", "Hybrid cloud", "Community cloud"],
+        correct: 2,
+        explanation: "Correct: hybrid cloud integrates public-cloud resources with private infrastructure. Simply using Azure does not make an environment hybrid; the key is the connected combination of public and private environments."
+      },
+      {
+        id: "capex-opex",
+        title: "CapEx vs. OpEx",
+        subtitle: "Capital expenditure compared with operating expenditure",
+        analogy: "Buying a car outright is similar to CapEx: a large upfront purchase of an asset. Paying for a taxi ride when you need it is similar to OpEx: an ongoing expense tied to usage. Cloud computing generally shifts spending toward OpEx, although organizations can still have capital costs around cloud adoption.",
+        facts: [
+          "<strong>CapEx (Capital Expenditure):</strong> upfront spending to acquire or improve long-term physical assets, such as servers, networking equipment, and datacenter facilities.",
+          "<strong>OpEx (Operational Expenditure):</strong> ongoing spending for products or services consumed during normal operations, such as metered cloud compute, storage, and network usage.",
+          "Cloud services commonly reduce the need for large upfront infrastructure purchases and shift spending toward an <strong>OpEx</strong> model.",
+          "CapEx vs. OpEx is an accounting and spending distinction; it is not the same as public vs. private cloud or IaaS vs. PaaS vs. SaaS.",
+          "Actual accounting treatment depends on the organization, contract, and applicable accounting standards. Avoid claiming every cloud-related cost is always OpEx."
+        ],
+        interview: "CapEx is upfront investment in long-lived assets such as servers and datacenter equipment, whereas OpEx is recurring expenditure for services consumed in day-to-day operations. Cloud consumption commonly shifts infrastructure spending from large CapEx purchases toward usage-based OpEx, improving the ability to align cost with demand."
+        ,
+        question: "An organization replaces a planned server-room hardware purchase with monthly Azure compute charges. Which spending model does this generally move toward?",
+        options: ["CapEx", "OpEx", "Depreciation only", "A private-cloud model"],
+        correct: 1,
+        explanation: "Correct: recurring charges for consumed cloud services are generally OpEx. The question is about the spending pattern, not the cloud deployment model."
+      },
+      {
+        id: "consumption",
+        title: "Consumption-Based Model",
+        subtitle: "Pay for what you use",
+        analogy: "It works like a metered utility. You pay for the electricity you consume rather than buying the power station. If usage increases, the bill can increase; if usage falls and resources are stopped or removed, costs can fall too.",
+        facts: [
+          "<strong>Consumption-based model:</strong> customers are charged based on the cloud resources or services they consume, according to the applicable pricing meter and terms.",
+          "It can reduce upfront commitment and let organizations provision resources as needed rather than purchasing capacity far in advance.",
+          "Consumption does not mean unlimited or automatically cheap. Unused but allocated resources, data transfer, storage, licensing, and service-specific meters can still create charges.",
+          "Cost management requires visibility, budgets, alerts, right-sizing, lifecycle policies, and deleting or deallocating resources that are no longer required.",
+          "Azure pricing can vary by region, service tier, reservation/commitment, and usage. Check the pricing details for the specific service."
+        ],
+        interview: "The consumption-based model prices cloud services according to measured usage rather than requiring the customer to own all underlying infrastructure. It improves cost alignment and agility, but it still requires governance such as tagging, budgets, monitoring, and right-sizing to prevent waste."
+        ,
+        question: "A virtual machine is running continuously even though the application is unused overnight. What is the safest cost-management assumption?",
+        options: ["No charges apply because no users are connected", "Charges may continue while billable resources remain allocated", "Azure automatically refunds idle compute", "Consumption pricing applies only to storage"],
+        correct: 1,
+        explanation: "Correct: lack of user traffic does not necessarily stop billing. Charges can continue while billable resources remain allocated; the exact meters depend on the service and configuration."
+      },
+      {
+        id: "availability",
+        title: "High Availability vs. Scalability vs. Elasticity vs. Reliability",
+        subtitle: "Four workload characteristics that exam questions deliberately distinguish",
+        analogy: "Imagine a busy restaurant. <strong>High availability</strong> means another branch or kitchen can keep serving if one fails. <strong>Scalability</strong> means you can add more tables, staff, or kitchen capacity as demand grows. <strong>Elasticity</strong> means you can add capacity for the lunch rush and remove it afterward. <strong>Reliability</strong> means the restaurant consistently delivers the expected service correctly over time.",
+        facts: [
+          "<strong>High availability:</strong> the ability of a system to remain accessible and operational, typically by reducing or eliminating single points of failure and using redundancy/failover.",
+          "<strong>Scalability:</strong> the ability to increase or decrease capacity to meet workload demand. <strong>Vertical scaling (scale up/down)</strong> changes the size/capacity of an existing resource; <strong>horizontal scaling (scale out/in)</strong> adds or removes resource instances.",
+          "<strong>Elasticity:</strong> the ability to provision and deprovision resources dynamically, often automatically, in response to changing demand. Elasticity emphasizes matching capacity to demand over time.",
+          "<strong>Reliability:</strong> the ability of a system to recover from failures and continue to function correctly. It is supported by resilient design, monitoring, recovery procedures, backups, and tested failover.",
+          "Exam distinction: scaling addresses capacity; elasticity emphasizes dynamic adjustment; high availability emphasizes continued access; reliability emphasizes dependable operation and recovery."
+        ],
+        interview: "High availability minimizes downtime through redundancy and failover, while reliability is the broader ability to operate correctly and recover from faults. Scalability changes capacity to handle workload growth, and elasticity dynamically adds or removes that capacity as demand fluctuates."
+        ,
+        question: "An e-commerce platform automatically adds instances during a flash sale and removes them when traffic drops. Which characteristic is being demonstrated most directly?",
+        options: ["High availability", "Elasticity", "Data residency", "Private cloud"],
+        correct: 1,
+        explanation: "Correct: automatically adding and removing capacity as demand changes is elasticity. Scalability is the broader ability to adjust capacity; elasticity highlights dynamic, demand-responsive adjustment."
+      }
+    ];
+
+    function persist() {
+      localStorage.setItem("az900_xp", String(state.xp));
+      localStorage.setItem("az900_completed", JSON.stringify(state.completed));
+      localStorage.setItem("az900_streak", String(state.streak));
+      localStorage.setItem("az900_attempts", JSON.stringify(state.attempts));
+    }
+
+    function updateDashboard() {
+      const total = topics.length;
+      const done = state.completed.filter(id => topics.some(t => t.id === id)).length;
+      const readiness = Math.round((done / total) * 100);
+      document.getElementById("xpValue").textContent = state.xp;
+      document.getElementById("readinessValue").textContent = readiness + "%";
+      document.getElementById("streakValue").textContent = state.streak;
+      document.getElementById("topProgress").style.width = readiness + "%";
+      document.getElementById("progressLabel").textContent = done + " / " + total;
+      document.getElementById("moduleProgress").style.width = readiness + "%";
+      document.getElementById("moduleProgressText").textContent = done + " of " + total + " checks completed";
+    }
+
+    function awardXP(topicId) {
+      if (state.completed.includes(topicId)) return false;
+      state.completed.push(topicId);
+      state.xp += 50;
+      state.streak += 1;
+      persist();
+      updateDashboard();
+      return true;
+    }
+
+    function renderTopics() {
+      const root = document.getElementById("topicContainer");
+      root.innerHTML = "";
+      topics.forEach((topic, index) => {
+        const completed = state.completed.includes(topic.id);
+        const card = document.createElement("article");
+        card.className = "topic-card overflow-hidden rounded-2xl";
+        card.id = "topic-" + topic.id;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700/50 px-5 py-4 md:px-6">
+            <div><div class="eyebrow">Concept ${String(index + 1).padStart(2, "0")}</div>
+              <h2 class="mt-1 text-xl font-extrabold text-white">${topic.title}</h2>
+              <p class="mt-1 text-sm text-slate-400">${topic.subtitle}</p></div>
+            <span id="status-${topic.id}" class="pill rounded-full px-3 py-1.5 text-[11px] font-bold ${completed ? "text-emerald-300" : "text-slate-400"}">${completed ? "✓ MASTERED" : "IN PROGRESS"}</span>
+          </div>
+          <div class="grid gap-5 p-5 md:p-6 xl:grid-cols-2">
+            <section class="space-y-2">
+              <div class="eyebrow">01 / Plain-English analogy</div>
+              <p class="text-sm leading-7 text-slate-300">${topic.analogy}</p>
+            </section>
+            <section class="space-y-3">
+              <div class="eyebrow">02 / Core technical facts</div>
+              <ul class="space-y-3">${topic.facts.map(f => `<li class="fact text-sm leading-6 text-slate-300">${f}</li>`).join("")}</ul>
+            </section>
+            <section class="rounded-xl border border-violet-400/15 bg-violet-400/[.045] p-4 xl:col-span-2">
+              <div class="flex items-center gap-2"><span class="text-violet-300">◉</span><div class="eyebrow !text-violet-300">03 / Interview flex • Say this out loud</div></div>
+              <p class="mt-3 text-sm leading-7 text-slate-200">${topic.interview}</p>
+              <button class="mt-3 text-xs font-semibold text-violet-300 underline decoration-violet-500/40 underline-offset-4" data-speak="${topic.id}">Copy answer</button>
+            </section>
+            <section class="rounded-xl border border-amber-400/20 bg-amber-400/[.045] p-4 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><div class="eyebrow !text-amber-300">04 / Trap alert • Quick check</div><p class="mt-2 text-sm font-semibold leading-6 text-slate-100">${topic.question}</p></div>
+                <span class="rounded-full bg-amber-300/10 px-3 py-1 text-[11px] font-bold text-amber-200">+50 XP</span>
+              </div>
+              <div class="mt-4 grid gap-2 sm:grid-cols-2" id="options-${topic.id}">
+                ${topic.options.map((option, i) => `<button class="answer-btn focus-ring rounded-xl px-4 py-3 text-left text-sm text-slate-300" data-topic="${topic.id}" data-option="${i}"><span class="mr-2 text-xs text-slate-500">${String.fromCharCode(65+i)}.</span>${option}</button>`).join("")}
+              </div>
+              <p id="feedback-${topic.id}" class="mt-3 hidden rounded-lg p-3 text-sm leading-6"></p>
+              <p class="mt-3 text-[11px] text-slate-500">${completed ? "XP already awarded for this concept. You can still retry to reinforce recall." : "One first-correct reward per concept. Choose carefully; feedback appears immediately."}</p>
+            </section>
+          </div>`;
+        root.appendChild(card);
+      });
+
+      root.querySelectorAll("[data-option]").forEach(button => {
+        button.addEventListener("click", () => answerQuestion(button.dataset.topic, Number(button.dataset.option)));
+      });
+      root.querySelectorAll("[data-speak]").forEach(button => {
+        button.addEventListener("click", async () => {
+          const topic = topics.find(t => t.id === button.dataset.speak);
+          try {
+            await navigator.clipboard.writeText(topic.interview);
+            button.textContent = "Copied";
+          } catch {
+            button.textContent = "Select and copy the answer above";
+          }
+        });
+      });
+    }
+
+    function answerQuestion(topicId, selected) {
+      const topic = topics.find(t => t.id === topicId);
+      const buttons = [...document.querySelectorAll(`#options-${topicId} button`)];
+      const feedback = document.getElementById("feedback-" + topicId);
+      const isCorrect = selected === topic.correct;
+      buttons.forEach((button, i) => {
+        button.disabled = true;
+        if (i === topic.correct) button.classList.add("correct");
+        else if (i === selected) button.classList.add("incorrect");
+      });
+
+      if (isCorrect) {
+        const earned = awardXP(topicId);
+        feedback.className = "mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/[.08] p-3 text-sm leading-6 text-emerald-100";
+        feedback.innerHTML = `<strong>${earned ? "Correct — +50 XP earned." : "Correct — concept already credited."}</strong> ${topic.explanation}`;
+        const status = document.getElementById("status-" + topicId);
+        status.textContent = "✓ MASTERED";
+        status.className = "pill rounded-full px-3 py-1.5 text-[11px] font-bold text-emerald-300";
+      } else {
+        state.streak = 0;
+        persist();
+        updateDashboard();
+        feedback.className = "mt-3 rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-sm leading-6 text-rose-100";
+        feedback.innerHTML = `<strong>Not quite.</strong> ${topic.explanation}`;
+      }
+      feedback.classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      if (tab !== "cloud") {
+        document.getElementById("cloudView").classList.add("hidden");
+        document.getElementById("placeholderView").classList.remove("hidden");
+        document.getElementById("placeholderTitle").textContent =
+          tab === "architecture" ? "Architecture & Services" :
+          tab === "governance" ? "Management & Governance" : "50-Question Exam Simulator";
+      } else {
+        document.getElementById("cloudView").classList.remove("hidden");
+        document.getElementById("placeholderView").classList.add("hidden");
+      }
+      document.querySelectorAll(".sidebar-link").forEach(link => link.classList.toggle("active", link.dataset.tab === tab));
+    }
+
+    document.querySelectorAll(".sidebar-link").forEach(link => {
+      link.addEventListener("click", () => {
+        if (link.disabled) return;
+        switchTab(link.dataset.tab);
+      });
+    });
+
+    renderTopics();
+    updateDashboard();
+  </script>
+</body>
+</html>
